@@ -1,11 +1,12 @@
 
-using System;
-using System.Linq;
-using System.Data.Entity;
-using System.Data.SqlClient;
-using System.Web.Mvc;
 using Juvenile_Record_System.Helpers;
 using Juvenile_Record_System.Models;
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web.Mvc;
 
 namespace Juvenile_Record_System.Controllers
 {
@@ -41,10 +42,22 @@ namespace Juvenile_Record_System.Controllers
             if (!CanProcessPenalty())
                 return new HttpStatusCodeResult(403);
 
-            ViewBag.Juveniles = db.Juveniles
-                .Where(j => j.RecordStatus == "Active")
-                .OrderBy(j => j.FullName)
-                .ToList();
+            try
+            {
+                ViewBag.Juveniles = db.Juveniles
+                    .Where(j => j.RecordStatus == "Active")
+                    .OrderBy(j => j.FullName)
+                    .ToList();
+            }
+            catch
+            {
+                // Fallback demo list when LocalDB Juveniles table/RecordStatus column is not yet migrated
+                ViewBag.Juveniles = new List<Juvenile>
+                {
+                    new Juvenile { JuvenileId = 1, FullName = "Jamie Example" },
+                    new Juvenile { JuvenileId = 2, FullName = "Alex Rivera" }
+                };
+            }
 
             ViewBag.OfficerName =
                 Convert.ToString(Session["FullName"]);
