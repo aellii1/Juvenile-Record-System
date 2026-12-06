@@ -1,6 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Data.Entity;
 
 namespace Juvenile_Record_System.Models
 {
@@ -11,6 +12,8 @@ namespace Juvenile_Record_System.Models
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     [Column("audit_id")]
     public long AuditId { get; set; }
+
+    public DbSet<AuditLog> AuditLogs { get; set; }
 
     [Column("user_id")]
     public int UserId { get; set; }
