@@ -1,9 +1,662 @@
+@model Juvenile_Record_System.Controllers.AuthenticateOffenderViewModel
 @{
-    Layout = "~/Views/Shared/_MainLayout.cshtml";
-    ViewBag.Title = "Authenticate Offender";
-}
+    var data = Model ?? new Juvenile_Record_System.Controllers.AuthenticateOffenderViewModel
+    {
+        IsDemo = true,
+        DemoScenario = "match",
+        FaceCaptured = true,
+        FingerprintCaptured = true,
+        IncomingBiometricCode = "BIO-2026-001",
+        Status = "Ready"
+    };
 
-<div class="admin-card">
-    <h1 class="h3 mb-2">Authenticate Offender</h1>
-    <p class="text-subtle mb-0">This module is ready for offender authentication functionality.</p>
+    ViewBag.Title = "Authenticate Offender";
+    Layout = "~/Views/Shared/_MainLayout.cshtml";
+
+    string status = data.Status ?? "Ready";
+    bool isAuthenticated = status == "Authenticated";
+    bool isFailed = status == "Failed";
+}
+<style>
+    .auth-page-wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 2.5rem;
+        color: #0f172a;
+    }
+
+    /* Demo Simulation Toolbar */
+    .demo-toolbar {
+        background: #f8fafc;
+        border: 1px dashed #94a3b8;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .demo-toolbar-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .demo-btn-group {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .demo-pill {
+        padding: 0.35rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 8px;
+        text-decoration: none !important;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        transition: all 0.15s ease;
+    }
+
+        .demo-pill:hover {
+            background: #f1f5f9;
+        }
+
+        .demo-pill.active {
+            background: #eff6ff;
+            color: #2563eb;
+            border-color: #bfdbfe;
+        }
+
+    .page-heading {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .page-subheading {
+        font-size: 0.9rem;
+        color: #64748b;
+        margin: 0.25rem 0 1.5rem;
+    }
+
+    .auth-grid {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 1.5rem;
+        align-items: start;
+    }
+
+    @@media (max-width: 920px) {
+        .auth-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ui-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1.25rem;
+    }
+
+    .card-header-flex {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .card-section-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 0.2rem;
+    }
+
+    .card-section-desc {
+        font-size: 0.825rem;
+        color: #64748b;
+        margin: 0;
+    }
+
+    /* Captured Biometric Cards */
+    .scan-pair-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    @@media (max-width: 600px) {
+        .scan-pair-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .scan-slot-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .slot-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .pill-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .pill-green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .pill-blue {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .pill-amber {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .pill-red {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .pill-gray {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .privacy-scan-box {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 10px;
+        height: 175px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1rem;
+    }
+
+    .privacy-icon-box {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: #475569;
+        margin-bottom: 0.6rem;
+    }
+
+    .privacy-title {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .privacy-sub {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-top: 0.2rem;
+    }
+
+    .card-footer-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding-top: 1.1rem;
+        margin-top: 1.25rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .btn-secondary-outline {
+        padding: 0.5rem 0.95rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #334155;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        text-decoration: none !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+        .btn-secondary-outline:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+    .btn-primary-auth {
+        padding: 0.52rem 1.15rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #2563eb;
+        border: 1px solid #2563eb;
+        border-radius: 8px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none !important;
+    }
+
+        .btn-primary-auth:hover {
+            background: #1d4ed8;
+            color: #ffffff;
+        }
+
+    .btn-disabled {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    /* Matching Progress Steps */
+    .step-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #ffffff;
+        margin-bottom: 0.75rem;
+    }
+
+        .step-row:last-child {
+            margin-bottom: 0;
+        }
+
+    .step-left {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    .step-num-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .step-num-circle.done {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .step-num-circle.fail {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+    .step-title {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .step-desc {
+        font-size: 0.78rem;
+        color: #64748b;
+    }
+
+    /* Right Column Cards */
+    .result-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 0.85rem;
+    }
+
+        .result-box.verified {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+        }
+
+    .profile-meta-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+        .profile-meta-row:last-child {
+            border-bottom: none;
+        }
+
+    .failure-card {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+
+    .failure-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #b91c1c;
+        margin: 0 0 0.35rem;
+    }
+
+    .failure-desc {
+        font-size: 0.8rem;
+        color: #7f1d1d;
+        line-height: 1.5;
+        margin: 0 0 0.9rem;
+    }
+</style>
+
+<div class="auth-page-wrap">
+
+    @if (Model != null && Model.IsDemo)
+    {
+        <div class="demo-toolbar">
+            <span class="demo-toolbar-label">
+                Demo Mode (In-Memory Template Lookup — No DB Writes):
+            </span>
+            <div class="demo-btn-group">
+                <a href="@Url.Action("Index", "AuthOffender", new { demo = "match" })"
+                   class="demo-pill @(data.DemoScenario == "match" ? "active" : "")">
+                    Simulate Valid Match
+                </a>
+                <a href="@Url.Action("Index", "AuthOffender", new { demo = "fail" })"
+                   class="demo-pill @(data.DemoScenario == "fail" ? "active" : "")">
+                    Simulate Match Failed
+                </a>
+                <a href="@Url.Action("Index", "AuthOffender", new { demo = "missing" })"
+                   class="demo-pill @(data.DemoScenario == "missing" ? "active" : "")">
+                    Simulate Missing Scans
+                </a>
+            </div>
+        </div>
+    }
+
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:0.85rem 1rem; border-radius:10px; font-size:0.85rem; font-weight:600; margin-bottom:1rem;">
+            @ViewBag.ErrorMessage
+        </div>
+    }
+
+    <h1 class="page-heading">Authenticate offender</h1>
+    <p class="page-subheading">Verify captured biometrics to find and open the correct offender profile.</p>
+
+    <div class="auth-grid">
+        <!-- LEFT COLUMN -->
+        <div>
+            <!-- Captured Biometrics Card -->
+            <div class="ui-card">
+                <div class="card-header-flex">
+                    <div>
+                        <h2 class="card-section-title">Captured biometrics</h2>
+                        <p class="card-section-desc">Both scans are required before authentication.</p>
+                    </div>
+                    <span class="pill-badge @(Model.FaceCaptured && Model.FingerprintCaptured ? "pill-green" : "pill-amber")">
+                        @(Model.FaceCaptured && Model.FingerprintCaptured ? "✓ Scans Ready" : "Scans Incomplete")
+                    </span>
+                </div>
+
+                <div class="scan-pair-grid">
+                    <!-- Face Scan -->
+                    <div>
+                        <div class="scan-slot-top">
+                            <span class="slot-title">Face scan</span>
+                            <span class="pill-badge @(Model.FaceCaptured ? "pill-green" : "pill-red")">
+                                @(Model.FaceCaptured ? "✓ Captured" : "Missing")
+                            </span>
+                        </div>
+                        <div class="privacy-scan-box">
+                            <div class="privacy-icon-box">&#128100;</div>
+                            <div class="privacy-title">
+                                @(Model.FaceCaptured ? "Preview hidden for privacy" : "No face scan received")
+                            </div>
+                            <div class="privacy-sub">
+                                @(Model.FaceCaptured ? "Face scan received" : "Capture face scan first")
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fingerprint Scan -->
+                    <div>
+                        <div class="scan-slot-top">
+                            <span class="slot-title">Fingerprint scan</span>
+                            <span class="pill-badge @(Model.FingerprintCaptured ? "pill-green" : "pill-red")">
+                                @(Model.FingerprintCaptured ? "✓ Captured" : "Missing")
+                            </span>
+                        </div>
+                        <div class="privacy-scan-box">
+                            <div class="privacy-icon-box">&#128274;</div>
+                            <div class="privacy-title">
+                                @(Model.FingerprintCaptured ? "Preview hidden for privacy" : "No fingerprint scan received")
+                            </div>
+                            <div class="privacy-sub">
+                                @(Model.FingerprintCaptured ? "Fingerprint scan received" : "Capture AS608 scan first")
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @using (Html.BeginForm("Index", "AuthOffender", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.IsDemo)
+                    @Html.HiddenFor(m => m.DemoScenario)
+                    @Html.HiddenFor(m => m.FaceCaptured)
+                    @Html.HiddenFor(m => m.FingerprintCaptured)
+                    @Html.HiddenFor(m => m.IncomingBiometricCode)
+                    @Html.HiddenFor(m => m.FaceScanPath)
+                    @Html.HiddenFor(m => m.FingerprintScanPath)
+
+                    <div class="card-footer-actions">
+                        <span style="font-size: 0.8rem; color: #64748b;">
+                            @(isAuthenticated
+                                ? "Identity verified against stored biometric templates."
+                                : "Scans are available for this lookup. No identity has been verified yet.")
+                        </span>
+                        <div style="display: flex; gap: 0.6rem;">
+                            <a href="@Url.Action("Recapture", "AuthOffender")" class="btn-secondary-outline">
+                                &#8635; Recapture biometrics
+                            </a>
+                            <button type="submit" class="btn-primary-auth">
+                                &#128269; Authenticate offender
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Matching Progress Card -->
+            <div class="ui-card">
+                <div class="card-header-flex" style="margin-bottom: 1rem;">
+                    <div>
+                        <h2 class="card-section-title">Matching progress</h2>
+                        <p class="card-section-desc">Live extraction, template query, and feature vector verification.</p>
+                    </div>
+                    <span class="pill-badge @(isAuthenticated ? "pill-green" : isFailed ? "pill-red" : "pill-gray")">
+                        @(isAuthenticated ? "Verified" : isFailed ? "Match Failed" : "Not started")
+                    </span>
+                </div>
+
+                <!-- Step 1 -->
+                <div class="step-row">
+                    <div class="step-left">
+                        <div class="step-num-circle @(Model.Step1Status == "Completed" ? "done" : Model.Step1Status == "Failed" ? "fail" : "")">1</div>
+                        <div>
+                            <div class="step-title">Extract biometric features</div>
+                            <div class="step-desc">Process the captured face and fingerprint scans.</div>
+                        </div>
+                    </div>
+                    <span class="pill-badge @(Model.Step1Status == "Completed" ? "pill-green" : Model.Step1Status == "Failed" ? "pill-red" : "pill-gray")">
+                        @Model.Step1Status
+                    </span>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-row">
+                    <div class="step-left">
+                        <div class="step-num-circle @(Model.Step2Status == "Completed" ? "done" : "")">2</div>
+                        <div>
+                            <div class="step-title">Search stored templates</div>
+                            <div class="step-desc">Query the database and compare feature vectors.</div>
+                        </div>
+                    </div>
+                    <span class="pill-badge @(Model.Step2Status == "Completed" ? "pill-green" : "pill-gray")">
+                        @Model.Step2Status
+                    </span>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-row">
+                    <div class="step-left">
+                        <div class="step-num-circle @(Model.Step3Status == "Completed" ? "done" : Model.Step3Status == "Failed" ? "fail" : "")">3</div>
+                        <div>
+                            <div class="step-title">Verify identity and route</div>
+                            <div class="step-desc">Map a verified match to the correct offender profile.</div>
+                        </div>
+                    </div>
+                    <span class="pill-badge @(Model.Step3Status == "Completed" ? "pill-green" : Model.Step3Status == "Failed" ? "pill-red" : "pill-gray")">
+                        @Model.Step3Status
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div>
+            <!-- Authentication Result Card -->
+            <div class="ui-card">
+                <div class="card-header-flex" style="margin-bottom: 0.5rem;">
+                    <h3 class="card-section-title" style="font-size: 0.98rem;">Authentication result</h3>
+                    @if (isAuthenticated)
+                    {
+                        <span class="pill-badge pill-green">&#10003; Verified Match</span>
+                    }
+                    else if (isFailed)
+                    {
+                        <span class="pill-badge pill-red">&#10005; Match Failed</span>
+                    }
+                    else
+                    {
+                        <span class="pill-badge pill-blue">&#10003; Ready to authenticate</span>
+                    }
+                </div>
+                <p class="card-section-desc">The verified profile will appear here.</p>
+
+                @if (isAuthenticated)
+                {
+                    <div class="result-box verified">
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #15803d; margin-bottom: 0.5rem;">
+                            Offender Identity Verified
+                        </div>
+                        <div class="profile-meta-row">
+                            <span style="color:#64748b;">Full Name</span>
+                            <strong>@Model.MatchedFullName</strong>
+                        </div>
+                        <div class="profile-meta-row">
+                            <span style="color:#64748b;">Biometric ID</span>
+                            <strong>@Model.MatchedBiometricCode</strong>
+                        </div>
+                        <div class="profile-meta-row">
+                            <span style="color:#64748b;">Birthday</span>
+                            <strong>@Model.MatchedBirthday</strong>
+                        </div>
+                        <div class="profile-meta-row">
+                            <span style="color:#64748b;">Vector Match Score</span>
+                            <strong style="color:#15803d;">@Model.MatchConfidence.ToString("0.0")%</strong>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="result-box">
+                        <div style="font-size: 0.84rem; font-weight: 700; color: #0f172a; margin-bottom: 0.25rem;">
+                            Awaiting authentication
+                        </div>
+                        <p style="font-size: 0.78rem; color: #64748b; margin: 0; line-height: 1.45;">
+                            Select <strong>Authenticate offender</strong> to compare the captured scans with stored biometric templates.
+                        </p>
+                    </div>
+                }
+            </div>
+
+            <!-- Profile Destination Card -->
+            <div class="ui-card">
+                <h3 class="card-section-title" style="font-size: 0.98rem;">Profile destination</h3>
+                <p class="card-section-desc" style="margin-bottom: 0.9rem;">
+                    @(isAuthenticated ? "Verified profile ready to open" : "Available after a verified match")
+                </p>
+
+                <a href="@(isAuthenticated
+                        ? Url.Action("Index", "ManageProfile", new { biometricCode = Model.MatchedBiometricCode })
+                        : "#")"
+                   class="btn-primary-auth @(isAuthenticated ? "" : "btn-disabled")"
+                   style="width: 100%; justify-content: center; margin-bottom: 0.75rem;">
+                    Open offender profile &rarr;
+                </a>
+
+                <p style="font-size: 0.78rem; color: #64748b; margin: 0; line-height: 1.45;">
+                    A verified identity is mapped to its existing profile. This lookup does not create a new record.
+                </p>
+            </div>
+
+            <!-- Biometric Match Failed Card (Shown on Failed Lookup) -->
+            @if (isFailed)
+            {
+                <div class="failure-card">
+                    <div class="failure-title">&#9888; Biometric Match Failed</div>
+                    <p class="failure-desc">
+                        Identity could not be verified. Recapture the face and fingerprint scans, then try again. No profile will be opened.
+                    </p>
+                    <a href="@Url.Action("Recapture", "AuthOffender")" class="btn-secondary-outline" style="width:100%; justify-content:center;">
+                        &#8635; Recapture biometrics
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
 </div>

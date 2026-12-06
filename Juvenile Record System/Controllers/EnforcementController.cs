@@ -26,9 +26,9 @@ namespace Juvenile_Record_System.Controllers
         }
 
         // Module 2: Authenticate Offender
-        public ActionResult AuthOffender()
+        public ActionResult AuthOffender(string demo = "match", string biometricCode = null, string facePath = null, string fingerPath = null)
         {
-            return View();
+            return RedirectToAction("Index", "AuthOffender", new { demo, biometricCode, facePath, fingerPath });
         }
 
         // Module 3: Check Offender Records
