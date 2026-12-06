@@ -264,6 +264,14 @@ namespace Juvenile_Record_System.Controllers
                     db.Users.Add(user);
                     db.SaveChanges();
 
+                    AuditLogger.Log(
+                        entityType: "Officer",
+                        entityId: $"U-{user.UserId:D3}",
+                        action: "Created Officer Account",
+                        details: $"Created account for {user.FullName} (@{user.Username}) with status {user.AccountStatus}"
+                    );
+
+
                     TempData["SuccessMessage"] = "Officer account successfully created!";
                     return RedirectToAction("Officers");
                 }
@@ -293,13 +301,11 @@ namespace Juvenile_Record_System.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult EditUser(User user)
         {
-            // If password wasn't changed, remove it from validation so it doesn't fail
             if (string.IsNullOrEmpty(user.PasswordHash))
             {
                 ModelState.Remove("PasswordHash");
             }
 
-            // Prevent RoleId and UserId validation failures since they come from hidden/default states
             if (ModelState.ContainsKey("RoleId"))
             {
                 ModelState["RoleId"].Errors.Clear();
@@ -335,6 +341,9 @@ namespace Juvenile_Record_System.Controllers
                 var existingUser = db.Users.Find(user.UserId);
                 if (existingUser != null)
                 {
+
+                    string previousStatus = existingUser.AccountStatus;
+
                     existingUser.FullName = user.FullName?.Trim();
                     existingUser.Username = user.Username?.Trim();
                     existingUser.AccountStatus = user.AccountStatus;
@@ -351,6 +360,18 @@ namespace Juvenile_Record_System.Controllers
                     try
                     {
                         db.SaveChanges();
+
+                        string actionLabel = !string.Equals(previousStatus, existingUser.AccountStatus, StringComparison.OrdinalIgnoreCase)
+                            ? $"Changed Officer Status to {existingUser.AccountStatus}"
+                            : "Updated Officer Account";
+
+                        AuditLogger.Log(
+                            entityType: "Officer",
+                            entityId: $"U-{existingUser.UserId:D3}",
+                            action: actionLabel,
+                            details: $"Updated profile for {existingUser.FullName} (Status: {existingUser.AccountStatus})"
+                        );
+
                         TempData["SuccessMessage"] = "Officer account successfully updated!";
                         return RedirectToAction("Officers");
                     }
@@ -386,8 +407,20 @@ namespace Juvenile_Record_System.Controllers
             var user = db.Users.Find(id);
             if (user != null)
             {
+
+                string deletedName = user.FullName;
+                string deletedUsername = user.Username;
+
                 db.Users.Remove(user);
                 db.SaveChanges();
+
+                AuditLogger.Log(
+                    entityType: "Officer",
+                    entityId: $"U-{id:D3}",
+                    action: "Deleted Officer Account",
+                    details: $"Deleted officer account {deletedName} (@{deletedUsername})"
+                );
+
                 TempData["SuccessMessage"] = "Officer account successfully deleted!";
             }
 
@@ -454,6 +487,14 @@ namespace Juvenile_Record_System.Controllers
                 officer.AllowedPermits = string.Join(",", finalPermits);
                 db.SaveChanges();
 
+                string permitSummary = finalPermits.Length > 0 ? string.Join(", ", finalPermits) : "None";
+                AuditLogger.Log(
+                    entityType: "Permit",
+                    entityId: $"U-{officer.UserId:D3}",
+                    action: "Updated Role & Permits",
+                    details: $"Assigned role '{roleName}' to {officer.FullName} | Permits: {permitSummary}"
+                );
+
                 if (Session["UserId"] != null && Convert.ToInt32(Session["UserId"]) == userId)
                 {
                     Session["AllowedPermits"] = finalPermits;
@@ -474,7 +515,7 @@ namespace Juvenile_Record_System.Controllers
 
             return RedirectToAction("Officers");
         }
-
+        
         private string[] ParseUserPermits(User user)
         {
             string roleName = user?.Role?.RoleName ?? string.Empty;
@@ -497,6 +538,35 @@ namespace Juvenile_Record_System.Controllers
             // Fallback only if AllowedPermits has never been saved yet (NULL in DB)
             bool isEnforcement = roleName.IndexOf("Enforcement", StringComparison.OrdinalIgnoreCase) >= 0;
             return isEnforcement ? DefaultEnforcementModules : AllModules;
+        }
+
+        // GET: Admin/AuditLog
+        [HttpGet]
+        public ActionResult AuditLog(string entityType = "All", DateTime? filterDate = null)
+        {
+            var query = db.AuditLogs
+                          .Include(a => a.User)
+                          .AsQueryable();
+
+            if (entityType == "Officer" || entityType == "Permit")
+            {
+                query = query.Where(a => a.EntityType == entityType);
+            }
+
+            if (filterDate.HasValue)
+            {
+                DateTime targetDate = filterDate.Value.Date;
+                query = query.Where(a => DbFunctions.TruncateTime(a.CreatedAt) == targetDate);
+            }
+
+            var logs = query
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(50)
+                .ToList();
+
+            ViewBag.SelectedType = entityType;
+            ViewBag.SelectedDate = filterDate?.ToString("yyyy-MM-dd");
+            return View(logs);
         }
     }
 }

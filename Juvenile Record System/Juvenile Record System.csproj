@@ -183,6 +183,7 @@
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Helper\AuditLogger.cs" />
     <Compile Include="Helper\As608Scanner.cs" />
     <Compile Include="Helper\AuthorizeRoleAttribute.cs" />
     <Compile Include="Helper\PermitHelper.cs" />
@@ -272,6 +273,7 @@
     <Content Include="Views\Enforcement\ProcessPenalty.cshtml" />
     <Content Include="Views\Enforcement\Juveniles.cshtml" />
     <Content Include="Views\Enforcement\ManageProfile.cshtml" />
+    <Content Include="Views\Admin\AuditLog.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Views\Juveniles\" />
