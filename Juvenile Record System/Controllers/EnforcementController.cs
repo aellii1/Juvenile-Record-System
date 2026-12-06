@@ -38,9 +38,9 @@ namespace Juvenile_Record_System.Controllers
         }
 
         // Module 4: Manage Offender Profile (Create New or Update Existing)
-        public ActionResult ManageProfile()
+        public ActionResult ManageProfile(string biometricCode = null, string mode = null)
         {
-            return View();
+            return RedirectToAction("Index", "ManageProfile", new { biometricCode, mode });
         }
 
         // Action Filter to automatically populate profile variables for the layout header/sidebar
