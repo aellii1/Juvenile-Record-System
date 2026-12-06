@@ -1,9 +1,1016 @@
+
 @{
     Layout = "~/Views/Shared/_MainLayout.cshtml";
     ViewBag.Title = "Process Penalty";
 }
 
-<div class="admin-card">
-    <h1 class="h3 mb-2">Process Penalty</h1>
-    <p class="text-subtle mb-0">This module is ready for penalty processing functionality.</p>
+<style>
+    .pp-page {
+        font-family: inherit;
+        color: #212529;
+        font-size: 14px;
+    }
+
+        .pp-page * {
+            box-sizing: border-box;
+        }
+
+    .pp-breadcrumb {
+        color: #64748b;
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+
+    .pp-title {
+        font-size: 25px;
+        font-weight: 700;
+        margin: 0 0 6px;
+    }
+
+    .pp-subtitle {
+        font-size: 13px;
+        color: #64748b;
+        margin-bottom: 24px;
+    }
+
+
+
+    .pp-steps {
+        display: flex;
+        align-items: center;
+        padding: 20px 25px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        margin-bottom: 22px;
+    }
+
+    .pp-step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #94a3b8;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .pp-number {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pp-step.active {
+        color: #2563eb;
+    }
+
+        .pp-step.active .pp-number {
+            background: #2563eb;
+            color: #fff;
+        }
+
+    .pp-step.completed {
+        color: #15803d;
+    }
+
+        .pp-step.completed .pp-number {
+            background: #d1e7dd;
+            color: #146c43;
+        }
+
+    .pp-line {
+        flex: 1;
+        height: 2px;
+        background: #e2e8f0;
+        margin: 0 20px;
+    }
+
+
+
+    .pp-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 22px;
+        align-items: start;
+    }
+
+    .pp-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0,0,0,.03);
+        overflow: hidden;
+    }
+
+    .pp-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+        .pp-header h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0 0 5px;
+        }
+
+        .pp-header p {
+            font-size: 12px;
+            color: #64748b;
+            margin: 0;
+        }
+
+    .pp-body {
+        padding: 24px;
+    }
+
+    .pp-section {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .7px;
+        color: #64748b;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 12px;
+        margin-bottom: 20px;
+    }
+
+
+
+    .pp-field {
+        margin-bottom: 20px;
+    }
+
+        .pp-field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+
+    .pp-required {
+        color: #dc2626;
+    }
+
+    .pp-input {
+        display: block;
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #212529;
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+    }
+
+        .pp-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.10);
+        }
+
+        .pp-input::placeholder {
+            color: #94a3b8;
+        }
+
+    textarea.pp-input {
+        min-height: 90px;
+        resize: vertical;
+    }
+
+    .pp-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+    }
+
+    .pp-conditions {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 16px;
+    }
+
+    .pp-check {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        font-weight: 400 !important;
+        margin-bottom: 12px !important;
+        cursor: pointer;
+    }
+
+        .pp-check:last-child {
+            margin-bottom: 0 !important;
+        }
+
+        .pp-check input {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+        }
+
+
+
+    .pp-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 18px 24px;
+        border-top: 1px solid #e5e7eb;
+        background: #f8fafc;
+    }
+
+    .pp-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .pp-btn {
+        padding: 10px 18px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .pp-primary {
+        background: #111827;
+        color: #fff;
+    }
+
+        .pp-primary:hover {
+            background: #334155;
+        }
+
+    .pp-secondary {
+        background: #fff;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+
+        .pp-secondary:hover {
+            background: #e2e8f0;
+        }
+
+    .pp-cancel {
+        background: #fff5f5;
+        color: #b91c1c;
+        border-color: #fecaca;
+    }
+
+        .pp-cancel:hover {
+            background: #fee2e2;
+        }
+
+    .pp-btn:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+
+
+    .pp-info {
+        padding: 20px;
+    }
+
+        .pp-info h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 0 20px;
+        }
+
+    .pp-info-item {
+        margin-bottom: 18px;
+    }
+
+    .pp-info-label {
+        display: block;
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 5px;
+    }
+
+    .pp-info-value {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .pp-badge {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .pp-note {
+        padding: 15px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 6px;
+        color: #1e40af;
+        font-size: 12px;
+        line-height: 1.7;
+        margin-top: 18px;
+    }
+
+    .pp-panel {
+        display: none;
+    }
+
+        .pp-panel.active {
+            display: block;
+        }
+
+    .pp-summary-row {
+        padding: 14px 0;
+        border-bottom: 1px solid #e5e7eb;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+        .pp-summary-row strong {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+
+    .pp-message {
+        display: none;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        background: #eff6ff;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+    }
+
+    @@media (max-width: 1000px) {
+        .pp-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .pp-row {
+            grid-template-columns: 1fr;
+        }
+
+        .pp-step {
+            font-size: 11px;
+            gap: 5px;
+        }
+
+        .pp-line {
+            margin: 0 8px;
+        }
+
+        .pp-steps {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="pp-page">
+
+    <div class="pp-breadcrumb">
+        Review Modules / Process Penalty
+    </div>
+
+    <h2 class="pp-title">Process Penalty</h2>
+
+    <p class="pp-subtitle">
+        Review offense details and prepare penalty terms.
+    </p>
+
+
+
+    <div class="pp-steps">
+
+        <div class="pp-step active" id="step1">
+            <span class="pp-number">1</span>
+            Offense
+        </div>
+
+        <div class="pp-line"></div>
+
+        <div class="pp-step" id="step2">
+            <span class="pp-number">2</span>
+            Penalty Terms
+        </div>
+
+        <div class="pp-line"></div>
+
+        <div class="pp-step" id="step3">
+            <span class="pp-number">3</span>
+            Confirm
+        </div>
+
+    </div>
+
+    <div class="pp-message" id="ppMessage"
+         role="status"></div>
+
+    <div class="pp-grid">
+
+        <div class="pp-card">
+
+            <div class="pp-header">
+                <h3 id="formTitle">Offense Details</h3>
+                <p id="formDescription">
+                    Provide information about the recorded offense.
+                </p>
+            </div>
+
+            <form id="penaltyForm"
+                  action="@Url.Action("Process", "ProcessPenalty")"
+                  method="post"
+                  onsubmit="return false;">
+
+                @Html.AntiForgeryToken()
+
+                <div class="pp-body">
+
+
+
+                    <div class="pp-panel active" id="panel1">
+
+                        <div class="pp-section">
+                            JUVENILE INFORMATION
+                        </div>
+
+                        <div class="pp-field">
+                            <label for="juvenileId">Juvenile <span class="pp-required">*</span></label>
+                            <select id="juvenileId"
+                                    name="juvenileId"
+                                    class="pp-input"
+                                    required
+                                    onchange="loadViolations()">
+
+                                <option value="">Select juvenile</option>
+                                <option value="demo1">Juan Dela Cruz (Demo)</option>
+                                <option value="demo2">Mark Santos (Demo)</option>
+                                <option value="demo3">Carlo Reyes (Demo)</option>
+
+                            </select>
+                        </div>
+                        <div class="pp-field">
+                            <label for="violationId">Recorded Violation <span class="pp-required">*</span></label>
+                            <select id="violationId" name="violationId" class="pp-input" required onchange="displayIncident()">
+                                <option value="">Select juvenile first</option>
+                            </select>
+                        </div>
+                        <div class="pp-field">
+                            <label for="incident">Incident</label>
+                            <textarea id="incident" class="pp-input" readonly></textarea>
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="pp-panel" id="panel2">
+
+                        <div class="pp-section">
+                            PENALTY INFORMATION
+                        </div>
+
+                        <div class="pp-field">
+                            <label for="penaltyType">
+                                Penalty Type
+                                <span class="pp-required">*</span>
+                            </label>
+
+                            <select id="penaltyType"
+                                    name="penaltyType"
+                                    class="pp-input"
+                                    required>
+
+                                <option value="">
+                                    Select penalty type
+                                </option>
+
+                                <option>Community Service</option>
+                                <option>Restitution</option>
+                                <option>Supervision</option>
+                                <option>Educational Programs</option>
+
+                            </select>
+                        </div>
+
+                        <div class="pp-row">
+
+                            <div class="pp-field">
+                                <label for="duration">
+                                    Duration
+                                    <span class="pp-required">*</span>
+                                </label>
+
+                                <input type="number"
+                                       id="duration"
+                                       name="duration"
+                                       class="pp-input"
+                                       value="1"
+                                       min="1"
+                                       step="1"
+                                       required />
+                            </div>
+
+                            <div class="pp-field">
+                                <label for="durationUnit">
+                                    Duration Unit
+                                </label>
+
+                                <select id="durationUnit"
+                                        name="durationUnit"
+                                        class="pp-input">
+
+                                    <option>Hours</option>
+                                    <option selected>Days</option>
+                                    <option>Weeks</option>
+                                    <option>Months</option>
+
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="pp-field">
+
+                            <label>Conditions</label>
+
+                            <div class="pp-conditions">
+
+                                <label class="pp-check">
+                                    <input type="checkbox"
+                                           name="conditions"
+                                           value="Report to assigned officer" />
+                                    Report to assigned officer
+                                </label>
+
+                                <label class="pp-check">
+                                    <input type="checkbox"
+                                           name="conditions"
+                                           value="Comply with curfews" />
+                                    Comply with curfews
+                                </label>
+
+                                <label class="pp-check">
+                                    <input type="checkbox"
+                                           name="conditions"
+                                           value="Attend mandatory counseling sessions" />
+                                    Attend mandatory counseling sessions
+                                </label>
+
+                            </div>
+                        </div>
+
+                        <div class="pp-field">
+                            <label for="remarks">
+                                Additional Remarks (Optional)
+                            </label>
+
+                            <textarea id="remarks"
+                                      name="remarks"
+                                      class="pp-input"
+                                      placeholder="Enter additional instructions"></textarea>
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="pp-panel" id="panel3">
+
+                        <div class="pp-section">
+                            REVIEW PENALTY DETAILS
+                        </div>
+
+                        <div id="penaltySummary"></div>
+
+                        <div class="pp-note">
+                            Review all information carefully.
+                            Ensure the proposed penalty terms
+                            are appropriate and authorized.
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="pp-footer">
+
+                    <button type="button"
+                            class="pp-btn pp-cancel"
+                            onclick="cancelPenalty()">
+                        Cancel
+                    </button>
+
+                    <div class="pp-actions">
+
+                        <button type="button"
+                                id="backBtn"
+                                class="pp-btn pp-secondary"
+                                onclick="previousStep()"
+                                disabled>
+                            Back
+                        </button>
+
+                        <button type="button"
+                                id="draftBtn"
+                                class="pp-btn pp-secondary"
+                                onclick="submitPenalty('draft')" disabled title="Draft saving is not available">
+                            Save Draft
+                        </button>
+
+                        <button type="button"
+                                id="nextBtn"
+                                class="pp-btn pp-primary"
+                                onclick="nextStep()">
+                            Next Step &rarr;
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+
+        <div>
+
+            <div class="pp-card pp-info">
+
+                <h4>Session Information</h4>
+
+                <div class="pp-info-item">
+                    <span class="pp-info-label">
+                        Assigned Officer
+                    </span>
+
+                    <span class="pp-info-value">
+                        @ViewBag.OfficerName
+                    </span>
+                </div>
+
+                <div class="pp-info-item">
+                    <span class="pp-info-label">
+                        Module
+                    </span>
+
+                    <span class="pp-badge">
+                        Penalty Review
+                    </span>
+                </div>
+
+                <div class="pp-info-item">
+                    <span class="pp-info-label">
+                        Terminal
+                    </span>
+
+                    <span class="pp-info-value">
+                        Not configured
+                    </span>
+                </div>
+
+                <hr />
+
+                <h4>System Status</h4>
+
+                <div class="pp-info-item">
+                    <span class="pp-info-label">
+                        Connection
+                    </span>
+
+                    <span class="pp-info-value">
+                        Checked when saving
+                    </span>
+                </div>
+
+                <div class="pp-info-item">
+                    <span class="pp-info-label">
+                        Database
+                    </span>
+
+                    <span class="pp-info-value">
+                        Penalty records
+                    </span>
+                </div>
+
+            </div>
+
+            <div class="pp-note">
+                <strong>Reminder</strong><br />
+                Verify juvenile information and offense
+                details before preparing penalty terms.
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
+
+<script>var currentStep = 1;
+        var submitting = false;
+        var loading = false;
+        var requestNumber = 0;
+
+        function loadViolations() {
+    var juvenile = document.getElementById("juvenileId").value;
+    var select = document.getElementById("violationId");
+    var incident = document.getElementById("incident");
+
+    var records = {
+        demo1: {
+            title: "Curfew Violation",
+            description: "Sample incident involving curfew hours."
+        },
+        demo2: {
+            title: "Vandalism",
+            description: "Sample incident involving public property."
+        },
+        demo3: {
+            title: "Littering",
+            description: "Sample incident involving improper waste disposal."
+        }
+    };
+
+    select.innerHTML = "";
+    incident.value = "";
+    hideMessage();
+
+    select.add(new Option("Select recorded violation", ""));
+
+    if (records[juvenile]) {
+        var record = records[juvenile];
+        var option = new Option(record.title, juvenile + "-violation");
+
+        option.dataset.description = record.description;
+
+        select.add(option);
+        select.selectedIndex = 1;
+        incident.value = record.description;
+    }
+}
+
+        function displayIncident() {
+            var select = document.getElementById("violationId");
+            document.getElementById("incident").value = select.options[select.selectedIndex].dataset.description || "";
+        }
+
+        function selectedText(id) {
+            var select = document.getElementById(id);
+            return select.options[select.selectedIndex].text;
+        }
+
+        function getValue(id) {
+            return document.getElementById(id).value;
+        }
+
+        function showMessage(message) {
+            var box = document.getElementById("ppMessage");
+            box.textContent = message;
+            box.style.display = "block";
+        }
+
+        function hideMessage() {
+            document.getElementById("ppMessage")
+                .style.display = "none";
+        }
+
+        function showStep(step) {
+
+            currentStep = step;
+            hideMessage();
+
+            for (var i = 1; i <= 3; i++) {
+
+                var panel = document.getElementById("panel" + i);
+                var indicator = document.getElementById("step" + i);
+
+                panel.classList.remove("active");
+                indicator.classList.remove("active");
+                indicator.classList.remove("completed");
+
+                if (i === step) {
+                    panel.classList.add("active");
+                    indicator.classList.add("active");
+                }
+
+                if (i < step) {
+                    indicator.classList.add("completed");
+                }
+            }
+
+            var titles = [
+                "Offense Details",
+                "Process Penalty Form",
+                "Confirm Penalty"
+            ];
+
+            var descriptions = [
+                "Provide information about the recorded offense.",
+                "Specify the penalty type, duration and conditions.",
+                "Review all information before confirming."
+            ];
+
+            document.getElementById("formTitle")
+                .textContent = titles[step - 1];
+
+            document.getElementById("formDescription")
+                .textContent = descriptions[step - 1];
+
+            document.getElementById("backBtn")
+                .disabled = step === 1;
+
+            document.getElementById("nextBtn")
+                .textContent = step === 3
+                    ? "Confirm Penalty"
+                    : "Next Step \u2192";
+
+            if (step === 3) {
+                generateSummary();
+            }
+        }
+
+        function validateStep() {
+
+            var panel = document.getElementById(
+                "panel" + currentStep
+            );
+
+            var fields = panel.querySelectorAll(
+                "input[required], textarea[required], select[required]"
+            );
+
+            for (var i = 0; i < fields.length; i++) {
+
+                if (!fields[i].value.trim()) {
+                    fields[i].focus();
+                    showMessage("Please complete all required fields.");
+                    return false;
+                }
+
+                if (!fields[i].checkValidity()) {
+                    fields[i].reportValidity();
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function nextStep() {
+
+            if (submitting || loading || !validateStep()) {
+                return;
+            }
+
+            if (currentStep < 3) {
+                showStep(currentStep + 1);
+            } else {
+                submitPenalty("confirm");
+            }
+        }
+
+        function previousStep() {
+
+            if (!submitting && currentStep > 1) {
+                showStep(currentStep - 1);
+            }
+        }
+
+        function getConditions() {
+
+            var selected = document.querySelectorAll(
+                '#penaltyForm input[name="conditions"]:checked'
+            );
+
+            var result = [];
+
+            for (var i = 0; i < selected.length; i++) {
+                result.push(selected[i].value);
+            }
+
+            return result;
+        }
+
+        function generateSummary() {
+
+            var rows = [
+                ["Juvenile", selectedText("juvenileId")],
+                ["Incident", getValue("incident")],
+                ["Rule Violation", selectedText("violationId")],
+                ["Penalty Type", getValue("penaltyType")],
+                ["Duration", getValue("duration") + " " +
+                             getValue("durationUnit")],
+                ["Conditions", getConditions().join(", ") || "None"],
+                ["Remarks", getValue("remarks") || "None"]
+            ];
+
+            var summary = document.getElementById("penaltySummary");
+
+            summary.textContent = "";
+
+            for (var i = 0; i < rows.length; i++) {
+
+                var row = document.createElement("div");
+                row.className = "pp-summary-row";
+
+                var label = document.createElement("strong");
+                label.textContent = rows[i][0];
+
+                var value = document.createElement("span");
+                value.textContent = rows[i][1];
+
+                row.appendChild(label);
+                row.appendChild(value);
+                summary.appendChild(row);
+            }
+        }
+
+function submitPenalty(actionType) {
+
+    if (submitting) {
+        return;
+    }
+
+    var form = document.getElementById("penaltyForm");
+
+    if (actionType === "draft") {
+        showMessage("Demo only: Draft preview completed.");
+        return;
+    }
+
+    if (actionType !== "confirm") {
+        return;
+    }
+
+    submitting = true;
+
+    document.getElementById("nextBtn").disabled = true;
+    document.getElementById("draftBtn").disabled = true;
+    document.getElementById("backBtn").disabled = true;
+
+    setTimeout(function () {
+
+        form.reset();
+
+        loadViolations();
+
+        document.getElementById("penaltySummary").textContent = "";
+
+        showStep(1);
+
+        showMessage("Penalty confirmed successfully! (Demo only)");
+
+        submitting = false;
+
+        document.getElementById("nextBtn").disabled = false;
+        document.getElementById("draftBtn").disabled = true;
+        document.getElementById("backBtn").disabled = true;
+
+    }, 500);
+}
+
+        function cancelPenalty() {
+
+            if (submitting) {
+                return;
+            }
+
+            if (confirm("Discard the current penalty form?")) {
+
+                document.getElementById("penaltyForm").reset();
+                loadViolations();
+
+                document.getElementById("penaltySummary")
+                    .textContent = "";
+
+                showStep(1);
+
+                showMessage("The form has been cleared.");
+            }
+        }</script>
