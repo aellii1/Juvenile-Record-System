@@ -263,8 +263,8 @@
 
             if (canAccess("Authenticate"))
             {
-                <li class="@(currentController == "Enforcement" && currentAction == "AuthOffender" ? "active" : "")">
-                    <a href="@Url.Action("AuthOffender", "Enforcement")" class="text-decoration-none">
+                <li class="@(currentController == "AuthOffender" || (currentController == "Enforcement" && currentAction == "AuthOffender") ? "active" : "")">
+                    <a href="@Url.Action("Index", "AuthOffender")" class="text-decoration-none">
                         <i class="bi bi-fingerprint me-2"></i> Authenticate Offender
                     </a>
                 </li>
@@ -278,11 +278,10 @@
                     </a>
                 </li>
             }
-
             if (canAccess("ManageProfile"))
             {
-                <li class="@(currentController == "Enforcement" && currentAction == "ManageProfile" ? "active" : "")">
-                    <a href="@Url.Action("ManageProfile", "Enforcement")" class="text-decoration-none">
+                <li class="@(currentController == "ManageProfile" || (currentController == "Enforcement" && currentAction == "ManageProfile") ? "active" : "")">
+                    <a href="@Url.Action("Index", "ManageProfile")" class="text-decoration-none">
                         <i class="bi bi-person-badge me-2"></i> Manage Offender Profile
                     </a>
                 </li>

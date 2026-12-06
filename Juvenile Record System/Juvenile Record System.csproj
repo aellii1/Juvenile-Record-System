@@ -277,13 +277,7 @@
     <Content Include="Views\Enforcement\ManageProfile.cshtml" />
     <Content Include="Views\Admin\AuditLog.cshtml" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Views\Juveniles\" />
-    <Folder Include="Views\ManageProfile\" />
-    <Folder Include="Views\Officer\" />
-    <Folder Include="Views\ProcessPenalty\" />
-    <Folder Include="Views\ScanBiometrics\" />
-  </ItemGroup>
+  <ItemGroup />
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />
     <Content Include="Content\bootstrap.rtl.css.map" />
