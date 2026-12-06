@@ -11,6 +11,7 @@
     Layout = "~/Views/Shared/_MainLayout.cshtml";
 }
 
+<<<<<<< HEAD
 <style>
     .mp-wrapper {
         max-width: 1140px;
@@ -744,6 +745,19 @@
             </div>
         </div>
     }
+=======
+<div class="admin-card">
+    <h1 class="h3 mb-2">Manage Profile</h1>
+    @if (String.Equals(ViewBag.ProfileMode as string, "new", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="alert alert-info mt-3" role="status">Check Offender Records confirmed a new offender. Continue by registering a new profile.</div>
+    }
+    else if (String.Equals(ViewBag.ProfileMode as string, "edit", StringComparison.OrdinalIgnoreCase) && ViewBag.JuvenileId != null)
+    {
+        <div class="alert alert-info mt-3" role="status">Check Offender Records confirmed an existing offender (record J-@Convert.ToInt32(ViewBag.JuvenileId).ToString("D5")). Continue by reviewing or updating this profile.</div>
+    }
+    <p class="text-subtle mb-0">This module is ready for managing juvenile profiles.</p>
+>>>>>>> lorenzo
 </div>
 
 <script>
