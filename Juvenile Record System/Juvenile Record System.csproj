@@ -190,6 +190,7 @@
     <Compile Include="Helper\PasswordHasher.cs" />
     <Compile Include="Models\AuditLog.cs" />
     <Compile Include="Models\Authentication.cs" />
+    <Compile Include="Models\CheckRecordsViewModel.cs" />
     <Compile Include="Models\Guardian.cs" />
     <Compile Include="Models\Juvenile.cs" />
     <Compile Include="Models\JuvenileContext.cs" />
@@ -204,6 +205,7 @@
       <DependentUpon>dbms_juvenileRS.mdf</DependentUpon>
     </Content>
     <Content Include="App_Data\FixAccountStatusConstraint.sql" />
+    <Content Include="App_Data\AddBiometricTemplateId.sql" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
     <Content Include="Content\bootstrap-grid.rtl.css" />

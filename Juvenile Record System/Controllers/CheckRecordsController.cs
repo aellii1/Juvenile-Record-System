@@ -8,7 +8,7 @@ namespace Juvenile_Record_System.Controllers
     {
         public ActionResult Index()
         {
-            return View("~/Views/Enforcement/CheckRecords.cshtml");
+            return RedirectToAction("CheckRecords", "Enforcement");
         }
     }
 }

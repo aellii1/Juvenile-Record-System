@@ -1,9 +1,86 @@
+@model Juvenile_Record_System.Models.CheckRecordsViewModel
+
 @{
     Layout = "~/Views/Shared/_MainLayout.cshtml";
-    ViewBag.Title = "Check Records";
+    ViewBag.Title = "Check Offender Records";
 }
 
 <div class="admin-card">
-    <h1 class="h3 mb-2">Check Records</h1>
-    <p class="text-subtle mb-0">This module is ready for checking juvenile records.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h1 class="h3 mb-2">Check Offender Records</h1>
+            <p class="text-subtle mb-0">Review the result of authentication and confirm the matching offender record.</p>
+        </div>
+        @if (!Model.IsAuthenticated || Model.DatabaseError)
+        {
+            <a class="btn btn-outline-secondary" href="@Url.Action("AuthOffender", "Enforcement")">Return to Authenticate Offender</a>
+        }
+    </div>
+
+    @if (!String.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert @(Model.DatabaseError ? "alert-danger" : "alert-warning")" role="alert">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.IsAuthenticated && !Model.DatabaseError && !String.IsNullOrWhiteSpace(Model.ResultMessage))
+    {
+        <div class="alert alert-info" role="status">@Model.ResultMessage</div>
+
+        if (Model.Candidates != null && Model.Candidates.Count > 0)
+        {
+            using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post, new { @class = "mt-3" }))
+            {
+                @Html.AntiForgeryToken()
+                <h2 class="h5">@(Model.Candidates.Count > 1 ? "Choose the correct record" : "Record found")</h2>
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Select</th>
+                                <th scope="col">Record ID</th>
+                                <th scope="col">Offender name</th>
+                                <th scope="col">Record status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var candidate in Model.Candidates)
+                            {
+                                <tr>
+                                    <td>
+                                        <input class="form-check-input" type="radio" name="SelectedJuvenileId"
+                                               value="@candidate.JuvenileId" required
+                                               checked="@(Model.SelectedJuvenileId == candidate.JuvenileId ? "checked" : null)"
+                                               aria-label="Select record @candidate.JuvenileId" />
+                                    </td>
+                                    <td>J-@candidate.JuvenileId.ToString("D5")</td>
+                                    <td>@candidate.FullName</td>
+                                    <td>@candidate.RecordStatus</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn btn-primary">Confirm Existing Offender</button>
+            }
+
+            if (Model.RequiresCandidateSelection)
+            {
+                using (Html.BeginForm("NoCandidateWasCorrect", "Enforcement", FormMethod.Post, new { @class = "mt-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-secondary">None of these; authenticate again</button>
+                }
+            }
+        }
+        else if (Model.IsNewOffender)
+        {
+            using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">Confirm New Offender</button>
+            }
+        }
+    }
 </div>

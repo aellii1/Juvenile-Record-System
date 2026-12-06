@@ -32,6 +32,12 @@ namespace Juvenile_Record_System.Models
     [Column("record_status")]
     public string RecordStatus { get; set; } = "Active"; // Active, Inactive, Archived
 
+    // Set by the authentication/profile workflow after a biometric template is enrolled.
+    // The value is an identifier only; biometric data itself is not stored here.
+    [StringLength(100)]
+    [Column("biometric_template_id")]
+    public string BiometricTemplateId { get; set; }
+
     [Column("created_by")]
     public int CreatedBy { get; set; }
 
