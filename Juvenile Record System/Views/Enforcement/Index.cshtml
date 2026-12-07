@@ -1,152 +1,441 @@
-﻿@{
+﻿@model Juvenile_Record_System.Controllers.EnforcementDashboardViewModel
+@using Newtonsoft.Json
+@{
+    var vm = Model ?? new Juvenile_Record_System.Controllers.EnforcementDashboardViewModel();
+    string period = vm.SelectedPeriod ?? "week";
+    string officerName = vm.OfficerName ?? Session["FullName"]?.ToString() ?? "Officer";
     ViewBag.Title = "Enforcement Dashboard";
     Layout = "~/Views/Shared/_MainLayout.cshtml";
 }
 
-<!-- Dashboard Header -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="fw-bold text-dark mb-1">Enforcement Dashboard</h2>
-        <p class="text-subtle mb-0">Welcome back, @(ViewBag.OfficerFullName ?? "Officer"). Manage checkpoint scans and juvenile verification.</p>
+<style>
+    .ed-wrap {
+        max-width: 1220px;
+        margin: 0 auto;
+        color: #0f172a;
+    }
+
+    /* Header & Period Filter Bar */
+    .ed-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .ed-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .ed-subtitle {
+        font-size: 0.92rem;
+        color: #64748b;
+        margin: 0.25rem 0 0;
+    }
+
+    .ed-period-switch {
+        display: inline-flex;
+        background: #e2e8f0;
+        padding: 4px;
+        border-radius: 10px;
+        gap: 4px;
+    }
+
+    .ed-period-btn {
+        padding: 0.42rem 0.95rem;
+        border-radius: 7px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none !important;
+        color: #475569;
+        transition: all 0.15s ease;
+    }
+
+        .ed-period-btn:hover {
+            color: #0f172a;
+        }
+
+        .ed-period-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+        }
+
+    /* 4-Card KPI Strip */
+    .ed-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.15rem;
+        margin-bottom: 1.5rem;
+    }
+
+    @@media (max-width: 1024px) {
+        .ed-kpi-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .ed-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ed-kpi-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.25rem 1.35rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+
+    .ed-kpi-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.65rem;
+    }
+
+    .ed-kpi-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #64748b;
+    }
+
+    .ed-kpi-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    .ed-kpi-val {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.15;
+        margin-bottom: 0.35rem;
+    }
+
+    .ed-kpi-meta {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #16a34a;
+    }
+
+    /* Main 2-Column Content (Chart + Officer Activity Notifications) */
+    .ed-main-grid {
+        display: grid;
+        grid-template-columns: 1.65fr 1fr;
+        gap: 1.35rem;
+        align-items: start;
+    }
+
+    @@media (max-width: 980px) {
+        .ed-main-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ed-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.45rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+
+    .ed-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .ed-card-title {
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .ed-card-sub {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin: 0.15rem 0 0;
+    }
+
+    .ed-period-tag {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+    }
+
+    .ed-chart-box {
+        position: relative;
+        height: 295px;
+        width: 100%;
+    }
+
+    /* Compact Officer Activity Notification Feed */
+    .ed-feed-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .ed-feed-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.78rem 0.9rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+
+    .ed-feed-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #3b82f6;
+        margin-top: 0.35rem;
+        flex-shrink: 0;
+    }
+
+    .ed-feed-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .ed-feed-text {
+        font-size: 0.84rem;
+        color: #1e293b;
+        line-height: 1.4;
+        margin: 0 0 0.25rem;
+    }
+
+    .ed-feed-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.74rem;
+        color: #64748b;
+    }
+
+    .ed-feed-tag {
+        font-weight: 600;
+        color: #475569;
+        background: #e2e8f0;
+        padding: 0.1rem 0.45rem;
+        border-radius: 5px;
+    }
+</style>
+
+<div class="ed-wrap">
+    <!-- Top Welcome & Period Selector -->
+    <div class="ed-header">
+        <div>
+            <h1 class="ed-title">Enforcement Dashboard</h1>
+            <p class="ed-subtitle">Welcome back, @officerName. Monitor juvenile statistics and recent checkpoint activity.</p>
+        </div>
+
+        <div class="ed-period-switch" role="group" aria-label="Statistics timeframe">
+            <a href="@Url.Action("Index", "Enforcement", new { period = "week" })"
+               class="ed-period-btn @(period == "week" ? "active" : "")">Week</a>
+            <a href="@Url.Action("Index", "Enforcement", new { period = "month" })"
+               class="ed-period-btn @(period == "month" ? "active" : "")">Month</a>
+            <a href="@Url.Action("Index", "Enforcement", new { period = "year" })"
+               class="ed-period-btn @(period == "year" ? "active" : "")">Year</a>
+        </div>
+    </div>
+
+    <!-- 4 Statistical KPI Cards -->
+    <div class="ed-kpi-grid">
+        <div class="ed-kpi-card">
+            <div class="ed-kpi-top">
+                <span class="ed-kpi-label">Juvenile Records</span>
+                <div class="ed-kpi-icon" style="background: #eff6ff; color: #2563eb;">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+            <div class="ed-kpi-val">@vm.TotalJuvenileRecords.ToString("N0")</div>
+            <div class="ed-kpi-meta">@vm.RecordsDelta</div>
+        </div>
+
+        <div class="ed-kpi-card">
+            <div class="ed-kpi-top">
+                <span class="ed-kpi-label">Checkpoint Scans</span>
+                <div class="ed-kpi-icon" style="background: #f0fdf4; color: #16a34a;">
+                    <i class="bi bi-fingerprint"></i>
+                </div>
+            </div>
+            <div class="ed-kpi-val">@vm.CheckpointScans.ToString("N0")</div>
+            <div class="ed-kpi-meta">@vm.ScansDelta</div>
+        </div>
+
+        <div class="ed-kpi-card">
+            <div class="ed-kpi-top">
+                <span class="ed-kpi-label">Recorded Incidents</span>
+                <div class="ed-kpi-icon" style="background: #fef3c7; color: #d97706;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+            </div>
+            <div class="ed-kpi-val">@vm.RecordedIncidents.ToString("N0")</div>
+            <div class="ed-kpi-meta" style="color: #475569;">@vm.IncidentsDelta</div>
+        </div>
+
+        <div class="ed-kpi-card">
+            <div class="ed-kpi-top">
+                <span class="ed-kpi-label">Biometric Enrolled</span>
+                <div class="ed-kpi-icon" style="background: #f3e8ff; color: #7c3aed;">
+                    <i class="bi bi-upc-scan"></i>
+                </div>
+            </div>
+            <div class="ed-kpi-val">@vm.BiometricEnrollments.ToString("N0")</div>
+            <div class="ed-kpi-meta" style="color: #7c3aed;">@vm.EnrollmentRate</div>
+        </div>
+    </div>
+
+    <!-- Main Content: Juvenile Statistics Chart + Officer Activity Feed -->
+    <div class="ed-main-grid">
+        <!-- Statistical Trend Chart -->
+        <div class="ed-card">
+            <div class="ed-card-head">
+                <div>
+                    <h2 class="ed-card-title">Juvenile Activity Statistics</h2>
+                    <p class="ed-card-sub">Breakdown of checkpoint verifications, new profiles, and logged incidents.</p>
+                </div>
+                <span class="ed-period-tag">@vm.PeriodLabel</span>
+            </div>
+
+            <div class="ed-chart-box">
+                <canvas id="juvenileStatsChart"
+                        data-labels='@Html.Raw(JsonConvert.SerializeObject(vm.ChartLabels ?? new string[0]))'
+                        data-scans='@Html.Raw(JsonConvert.SerializeObject(vm.ScansSeries ?? new int[0]))'
+                        data-records='@Html.Raw(JsonConvert.SerializeObject(vm.NewRecordsSeries ?? new int[0]))'
+                        data-incidents='@Html.Raw(JsonConvert.SerializeObject(vm.IncidentsSeries ?? new int[0]))'>
+                </canvas>
+            </div>
+        </div>
+
+        <!-- Summarized Officer Activity Notifications -->
+        <div class="ed-card">
+            <div class="ed-card-head">
+                <div>
+                    <h2 class="ed-card-title">Recent Officer Actions</h2>
+                    <p class="ed-card-sub">Short activity summary across enforcement personnel.</p>
+                </div>
+                <span style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Live Feed</span>
+            </div>
+
+            <ul class="ed-feed-list">
+                @foreach (var act in vm.RecentOfficerActions)
+                {
+                    <li class="ed-feed-item">
+                        <span class="ed-feed-dot"></span>
+                        <div class="ed-feed-body">
+                            <p class="ed-feed-text">
+                                <strong>@act.OfficerName</strong> — @act.Summary
+                            </p>
+                            <div class="ed-feed-meta">
+                                <span class="ed-feed-tag">@act.Category</span>
+                                <span>@act.TimeAgo</span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
     </div>
 </div>
 
-<!-- Quick Metric / Status Cards -->
-<!--<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="admin-card h-100 p-4 border-start border-primary border-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.75rem;">Biometric Device</span>
-                    <h4 class="fw-bold text-dark mt-1 mb-0">Connected</h4>
-                </div>
-                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                    <i class="bi bi-cpu fs-4"></i>
-                </div>
-            </div>
-            <p class="text-muted small mt-3 mb-0">Face ID & Fingerprint scanner ready for input.</p>
-        </div>
-    </div>
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var ctx = document.getElementById("juvenileStatsChart");
+            if (!ctx || typeof Chart === "undefined") return;
 
-    <div class="col-md-4">
-        <div class="admin-card h-100 p-4 border-start border-success border-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.75rem;">Active Session</span>
-                    <h4 class="fw-bold text-dark mt-1 mb-0">Secured</h4>
-                </div>
-                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                    <i class="bi bi-shield-check fs-4"></i>
-                </div>
-            </div>
-            <p class="text-muted small mt-3 mb-0">Officer permissions verified via active token.</p>
-        </div>
-    </div>
+            var labels = JSON.parse(ctx.getAttribute("data-labels") || "[]");
+            var scansData = JSON.parse(ctx.getAttribute("data-scans") || "[]");
+            var recordsData = JSON.parse(ctx.getAttribute("data-records") || "[]");
+            var incidentsData = JSON.parse(ctx.getAttribute("data-incidents") || "[]");
 
-    <div class="col-md-4">
-        <div class="admin-card h-100 p-4 border-start border-info border-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.75rem;">Checkpoint Scope</span>
-                    <h4 class="fw-bold text-dark mt-1 mb-0">Active</h4>
-                </div>
-                <div class="rounded-circle bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                    <i class="bi bi-geo-alt fs-4"></i>
-                </div>
-            </div>
-            <p class="text-muted small mt-3 mb-0">Screening active juveniles and matching profiles.</p>
-        </div>
-    </div>
-</div>-->
-
-<!-- Main Quick Actions Grid -->
-<!--<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="admin-card">
-            <h5 class="fw-bold text-dark mb-3">Checkpoint Modules & Workflows</h5>
-            <p class="text-subtle mb-4">Select a module below to initiate checkpoint screening, biometric verification, or profile updates.</p>
-
-            <div class="list-group list-group-flush gap-2">
-                <a href="@Url.Action("ScanBiometrics", "Enforcement")" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3 border rounded-3 shadow-sm hover-shadow transition">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded bg-primary text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                            <i class="bi bi-upc-scan fs-5"></i>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold text-dark mb-0">1. Scan Face ID & Biometrics</h6>
-                            <small class="text-muted">Capture face image and fingerprint inputs at the checkpoint[cite: 5, 6].</small>
-                        </div>
-                    </div>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
-
-                <a href="@Url.Action("Authenticate", "Enforcement")" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3 border rounded-3 shadow-sm hover-shadow transition">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded bg-success text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                            <i class="bi bi-fingerprint fs-5"></i>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold text-dark mb-0">2. Authenticate Offender</h6>
-                            <small class="text-muted">Extract biometric features and match templates against database records[cite: 30, 31].</small>
-                        </div>
-                    </div>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
-
-                <a href="@Url.Action("CheckRecords", "Enforcement")" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3 border rounded-3 shadow-sm hover-shadow transition">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded bg-warning text-dark d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                            <i class="bi bi-journal-check fs-5"></i>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold text-dark mb-0">3. Check Offender Records</h6>
-                            <small class="text-muted">Determine whether the individual is a new or existing offender[cite: 15, 16].</small>
-                        </div>
-                    </div>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
-
-                <a href="@Url.Action("ManageProfile", "Enforcement")" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3 border rounded-3 shadow-sm hover-shadow transition">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded bg-dark text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                            <i class="bi bi-person-badge fs-5"></i>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold text-dark mb-0">4. Manage Offender Profile</h6>
-                            <small class="text-muted">Create a new registration or update existing juvenile profile details[cite: 10, 12].</small>
-                        </div>
-                    </div>
-                    <i class="bi bi-chevron-right text-muted"></i>
-                </a>
-            </div>
-        </div>
-    </div>-->
-
-    <!-- Right Side Widget: Officer Details -->
-    <!--<div class="col-lg-4">
-        <div class="admin-card text-center p-4">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow-sm" style="width: 64px; height: 64px; font-size: 24px;">
-                @(ViewBag.OfficerInitial ?? "E")
-            </div>
-            <h5 class="fw-bold text-dark mb-1">@(ViewBag.OfficerFullName ?? "Enforcement Officer")</h5>
-            <p class="text-muted small mb-3">@(ViewBag.FormattedUserId ?? "U-000")</p>
-
-            <hr class="text-muted my-3">
-
-            <div class="text-start">
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted small">Assigned Role:</span>
-                    <span class="fw-semibold small text-dark">Enforcement Officer</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted small">Access Scope:</span>
-                    <span class="fw-semibold small text-dark">Checkpoint Modules</span>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <span class="text-muted small">System Status:</span>
-                    <span class="badge bg-success bg-opacity-10 text-success">Authorized</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>-->
+            new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Checkpoint Verifications",
+                            data: scansData,
+                            backgroundColor: "#3b82f6",
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        },
+                        {
+                            label: "Juvenile Profiles",
+                            data: recordsData,
+                            backgroundColor: "#10b981",
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        },
+                        {
+                            label: "Logged Incidents",
+                            data: incidentsData,
+                            backgroundColor: "#f59e0b",
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                usePointStyle: true,
+                                padding: 18,
+                                font: { size: 12, weight: "600" }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: "#64748b", font: { size: 12 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: "#f1f5f9" },
+                            ticks: { color: "#64748b", precision: 0, font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+}
