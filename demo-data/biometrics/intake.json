@@ -1,0 +1,15 @@
+{
+  "fixture": true,
+  "reference": "DEMO-INTAKE-001",
+  "fullName": "Jamie Sample",
+  "birthDate": "2012-04-18",
+  "gender": "Female",
+  "fingerName": "Right Index Finger",
+  "facePhoto": "face-preview.png",
+  "facePhotoType": "image/png",
+  "fingerprintImage": "fingerprint-preview.png",
+  "fingerprintImageType": "image/png",
+  "fingerprintTemplate": null,
+  "status": "Pending",
+  "capturedAt": "2026-12-08T08:30:00+08:00"
+}
