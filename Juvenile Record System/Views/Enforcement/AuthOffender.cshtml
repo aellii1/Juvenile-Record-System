@@ -70,6 +70,15 @@
             border-color: #bfdbfe;
         }
 
+    .auth-page-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
     .page-heading {
         font-size: 1.5rem;
         font-weight: 700;
@@ -80,7 +89,69 @@
     .page-subheading {
         font-size: 0.9rem;
         color: #64748b;
-        margin: 0.25rem 0 1.5rem;
+        margin: 0.25rem 0 0;
+    }
+
+    .ao-stepper {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .ao-step {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .ao-step-num {
+        display: inline-flex;
+        width: 1.75rem;
+        height: 1.75rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .ao-step.done .ao-step-num {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #ffffff;
+    }
+
+    .ao-step.current .ao-step-num {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+
+    .ao-step.current {
+        color: #0f172a;
+    }
+
+    .ao-step-line {
+        width: 2rem;
+        height: 1px;
+        background: #cbd5e1;
+    }
+
+    @@media (max-width: 575.98px) {
+        .ao-stepper {
+            font-size: 0.68rem;
+            gap: 0.35rem;
+        }
+
+        .ao-step-line {
+            width: 1rem;
+        }
     }
 
     .auth-grid {
@@ -422,7 +493,7 @@
     {
         <div class="demo-toolbar">
             <span class="demo-toolbar-label">
-                Demo Mode (In-Memory Template Lookup â€” No DB Writes):
+                Demo Mode (In-Memory Template Lookup — No DB Writes):
             </span>
             <div class="demo-btn-group">
                 <a href="@Url.Action("Index", "AuthOffender")" class="demo-pill">
@@ -458,8 +529,22 @@
         </div>
     }
 
-    <h1 class="page-heading">Authenticate offender</h1>
-    <p class="page-subheading">Verify captured biometrics to find and open the correct offender profile.</p>
+    <div class="auth-page-header">
+        <div>
+            <h1 class="page-heading">Authenticate offender</h1>
+            <p class="page-subheading">Verify captured biometrics to find and open the correct offender profile.</p>
+        </div>
+        <div class="ao-stepper" aria-label="Workflow progress">
+            <div class="ao-step @(isAuthenticated ? "done" : "current")">
+                <span class="ao-step-num">@(isAuthenticated ? Html.Raw("&#10003;") : Html.Raw("1"))</span>
+                <span>Authenticate</span>
+            </div>
+            <span class="ao-step-line"></span>
+            <div class="ao-step"><span class="ao-step-num">2</span><span>Check records</span></div>
+            <span class="ao-step-line"></span>
+            <div class="ao-step"><span class="ao-step-num">3</span><span>Manage profile</span></div>
+        </div>
+    </div>
 
     <div class="auth-grid">
         <!-- LEFT COLUMN -->
@@ -733,6 +818,3 @@
         </div>
     </div>
 </div>
-
-
-

@@ -241,76 +241,68 @@
         else
         {
             // Officer / Enforcement / Review Panel
-    <ul class="list-unstyled components">
-        <li class="@(currentController == "Enforcement" && currentAction == "Index" ? "active" : "")">
-            <a href="@Url.Action("Index", "Enforcement")" class="text-decoration-none">
-                <i class="bi bi-speedometer2 me-2"></i> Dashboard
-            </a>
-        </li>
-
-        @if (hasCheckpointModules)
-        {
-            <li class="sidebar-category">Checkpoint Modules</li>
-
-            if (canAccess("ScanBiometrics"))
-            {
-                <li class="@(currentController == "Enforcement" && currentAction == "ScanBiometrics" ? "active" : "")">
-                    <a href="@Url.Action("ScanBiometrics", "Enforcement")" class="text-decoration-none">
-                        <i class="bi bi-upc-scan me-2"></i> Scan Face ID & Biometrics
+            <ul class="list-unstyled components">
+                <li class="@(currentController == "Enforcement" && currentAction == "Index" ? "active" : "")">
+                    <a href="@Url.Action("Index", "Enforcement")" class="text-decoration-none">
+                        <i class="bi bi-speedometer2 me-2"></i> Dashboard
                     </a>
                 </li>
-            }
 
-            if (canAccess("Authenticate"))
-            {
-                <li class="@(currentController == "AuthOffender" || (currentController == "Enforcement" && currentAction == "AuthOffender") ? "active" : "")">
-                    <a href="@Url.Action("Index", "AuthOffender")" class="text-decoration-none">
-                        <i class="bi bi-fingerprint me-2"></i> Authenticate Offender
-                    </a>
-                </li>
-            }
+                @if (hasCheckpointModules)
+                {
+                    <li class="sidebar-category">Checkpoint Modules</li>
 
-            if (canAccess("CheckRecords"))
-            {
-                <li class="@(currentController == "Enforcement" && currentAction == "CheckRecords" ? "active" : "")">
-                    <a href="@Url.Action("CheckRecords", "Enforcement")" class="text-decoration-none">
-                        <i class="bi bi-journal-check me-2"></i> Check Offender Records
-                    </a>
-                </li>
-            }
-            if (canAccess("ManageProfile"))
-            {
-                <li class="@(currentController == "ManageProfile" || (currentController == "Enforcement" && currentAction == "ManageProfile") ? "active" : "")">
-                    <a href="@Url.Action("Index", "ManageProfile")" class="text-decoration-none">
-                        <i class="bi bi-person-badge me-2"></i> Manage Offender Profile
-                    </a>
-                </li>
-            }
-        }
+                    if (canAccess("ScanBiometrics"))
+                    {
+                        <li class="@(currentController == "Enforcement" && currentAction == "ScanBiometrics" ? "active" : "")">
+                            <a href="@Url.Action("ScanBiometrics", "Enforcement")" class="text-decoration-none">
+                                <i class="bi bi-upc-scan me-2"></i> Scan Face ID & Biometrics
+                            </a>
+                        </li>
+                    }
 
-        @if (hasReviewModules)
-        {
-            <li class="sidebar-category">Review Modules</li>
+                    if (canAccess("Authenticate"))
+                    {
+                        <li class="@(currentController == "AuthOffender" || (currentController == "Enforcement" && (currentAction == "AuthOffender" || currentAction == "CheckRecords")) ? "active" : "")">
+                            <a href="@Url.Action("Index", "AuthOffender")" class="text-decoration-none">
+                                <i class="bi bi-fingerprint me-2"></i> Verify & Check Offender
+                            </a>
+                        </li>
+                    }
 
-            if (canAccess("ProcessPenalty"))
-            {
-                <li class="@(currentController == "ProcessPenalty" && currentAction == "Index" ? "active" : "")">
-                    <a href="@Url.Action("Index", "ProcessPenalty")" class="text-decoration-none">
-                        <i class="bi bi-exclamation-triangle me-2"></i> Process Penalty
-                    </a>
-                </li>
-            }
+                    if (canAccess("ManageProfile"))
+                    {
+                        <li class="@(currentController == "ManageProfile" || (currentController == "Enforcement" && currentAction == "ManageProfile") ? "active" : "")">
+                            <a href="@Url.Action("Index", "ManageProfile")" class="text-decoration-none">
+                                <i class="bi bi-person-badge me-2"></i> Manage Offender Profile
+                            </a>
+                        </li>
+                    }
+                }
 
-            if (canAccess("JuvenileRecords"))
-            {
-                <li class="@(currentController == "Juveniles" && currentAction == "Index" ? "active" : "")">
-                    <a href="@Url.Action("Index", "Juveniles")" class="text-decoration-none">
-                        <i class="bi bi-folder2-open me-2"></i> Juvenile Records
-                    </a>
-                </li>
-            }
-        }
-    </ul>
+                @if (hasReviewModules)
+                {
+                    <li class="sidebar-category">Review Modules</li>
+
+                    if (canAccess("ProcessPenalty"))
+                    {
+                        <li class="@(currentController == "ProcessPenalty" && currentAction == "Index" ? "active" : "")">
+                            <a href="@Url.Action("Index", "ProcessPenalty")" class="text-decoration-none">
+                                <i class="bi bi-exclamation-triangle me-2"></i> Process Penalty
+                            </a>
+                        </li>
+                    }
+
+                    if (canAccess("JuvenileRecords"))
+                    {
+                        <li class="@(currentController == "Juveniles" && currentAction == "Index" ? "active" : "")">
+                            <a href="@Url.Action("Index", "Juveniles")" class="text-decoration-none">
+                                <i class="bi bi-folder2-open me-2"></i> Juvenile Records
+                            </a>
+                        </li>
+                    }
+                }
+            </ul>
         }
 
         <div class="px-3 my-2">

@@ -1,165 +1,413 @@
-@model Juvenile_Record_System.Models.CheckRecordsViewModel
+﻿@model Juvenile_Record_System.Models.CheckRecordsViewModel
 
 @{
     Layout = "~/Views/Shared/_MainLayout.cshtml";
     ViewBag.Title = "Check Offender Records";
     var candidateCount = Model.Candidates == null ? 0 : Model.Candidates.Count;
+
+    bool isUnauth = !Model.IsAuthenticated;
+    bool isDbError = Model.IsAuthenticated && Model.DatabaseError;
+    bool isMultiple = Model.IsAuthenticated && !isDbError && Model.RequiresCandidateSelection && candidateCount > 1;
+    bool isExisting = Model.IsAuthenticated && !isDbError && !isMultiple && !Model.IsNewOffender && candidateCount == 1;
+    bool isNew = Model.IsAuthenticated && !isDbError && Model.IsNewOffender;
 }
 
 @section styles {
     <style>
-        .check-page-header { margin-bottom: 1.5rem; }
-        .check-eyebrow { color: #64748b; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-        .check-title { color: #0f172a; font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; }
-        .check-step { display: flex; align-items: center; gap: .65rem; color: #64748b; font-size: .78rem; font-weight: 600; }
-        .check-step-number { display: inline-flex; width: 1.8rem; height: 1.8rem; align-items: center; justify-content: center; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff; color: #64748b; }
-        .check-step.is-complete .check-step-number { border-color: #16a34a; background: #16a34a; color: #fff; }
-        .check-step.is-current .check-step-number { border-color: #2563eb; background: #2563eb; color: #fff; }
-        .check-step-line { width: 2.2rem; height: 1px; background: #cbd5e1; }
-        .check-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 4px rgba(15,23,42,.025); }
-        .check-status-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .85rem; font-size: 1.25rem; }
-        .check-status-icon.success { color: #15803d; background: #dcfce7; }
-        .check-status-icon.warning { color: #b45309; background: #fef3c7; }
-        .check-status-icon.danger { color: #b91c1c; background: #fee2e2; }
-        .check-record-option { display: block; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
-        .check-record-option:hover { border-color: #94a3b8; background: #f8fafc; }
-        .check-record-option:has(input:checked) { border-color: #3b82f6; background: #eff6ff; box-shadow: 0 0 0 2px rgba(59,130,246,.1); }
-        .check-record-option input { width: 1.05rem; height: 1.05rem; }
-        .check-record-id { color: #475569; font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
-        .check-record-name { color: #0f172a; font-weight: 650; }
-        .check-record-meta { color: #64748b; font-size: .82rem; }
-        .check-empty { border: 1px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; }
-        @@media (max-width: 575.98px) {
-            .check-title { font-size: 1.45rem; }
-            .check-step { font-size: .68rem; gap: .35rem; }
-            .check-step-line { width: 1rem; }
-        }
+        .cr-wrap { max-width: 1140px; margin: 0 auto; padding: .5rem 0 2.5rem; color: #0f172a; }
+        .cr-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
+        .cr-eyebrow { color: #64748b; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: .35rem; }
+        .cr-title { color: #0f172a; font-size: 1.65rem; font-weight: 700; letter-spacing: -.03em; margin: 0 0 .2rem; }
+        .cr-subtitle { color: #64748b; font-size: .9rem; margin: 0; }
+
+        .cr-stepper { display: flex; align-items: center; gap: .6rem; font-size: .78rem; font-weight: 600; color: #64748b; }
+        .cr-step { display: flex; align-items: center; gap: .5rem; }
+        .cr-step-num { display: inline-flex; width: 1.75rem; height: 1.75rem; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-size: .75rem; font-weight: 700; }
+        .cr-step.done .cr-step-num { background: #16a34a; border-color: #16a34a; color: #fff; }
+        .cr-step.current .cr-step-num { background: #2563eb; border-color: #2563eb; color: #fff; }
+        .cr-step-line { width: 2rem; height: 1px; background: #cbd5e1; }
+
+        .cr-grid { display: grid; grid-template-columns: 1fr 350px; gap: 1.5rem; align-items: start; }
+        @@media (max-width: 960px) { .cr-grid { grid-template-columns: 1fr; } }
+
+        .cr-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.45rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); margin-bottom: 1.25rem; }
+        .cr-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: 1rem; }
+        .cr-card-title { font-size: 1.02rem; font-weight: 700; color: #0f172a; margin: 0 0 .15rem; }
+        .cr-card-desc { font-size: .82rem; color: #64748b; margin: 0; }
+
+        .cr-selector-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .65rem .85rem; margin-bottom: 1rem; }
+        .cr-select { flex: 1; min-width: 220px; padding: .42rem .75rem; font-size: .83rem; font-weight: 600; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+
+        .cr-pill { font-size: .72rem; font-weight: 600; padding: .22rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .cr-pill-green { background: #dcfce7; color: #15803d; }
+        .cr-pill-blue { background: #dbeafe; color: #1d4ed8; }
+        .cr-pill-amber { background: #fef3c7; color: #b45309; }
+        .cr-pill-red { background: #fee2e2; color: #b91c1c; }
+        .cr-pill-gray { background: #f1f5f9; color: #475569; }
+
+        .cr-scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        @@media (max-width: 576px) { .cr-scan-grid { grid-template-columns: 1fr; } }
+        .cr-scan-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; font-size: .83rem; font-weight: 600; color: #1e293b; }
+        .cr-privacy-box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px; height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: .75rem; }
+        .cr-privacy-icon { width: 34px; height: 34px; border-radius: 8px; background: #fff; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; color: #475569; margin-bottom: .45rem; }
+        .cr-privacy-title { font-size: .8rem; font-weight: 600; color: #334155; }
+        .cr-privacy-sub { font-size: .73rem; color: #64748b; margin-top: .15rem; }
+
+        .cr-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: .85rem; }
+        @@media (max-width: 576px) { .cr-meta-grid { grid-template-columns: 1fr; } }
+        .cr-meta-tile { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 9px; padding: .65rem .8rem; }
+        .cr-meta-label { font-size: .72rem; color: #64748b; margin-bottom: .15rem; }
+        .cr-meta-val { font-size: .88rem; font-weight: 700; color: #0f172a; word-break: break-all; }
+
+        .cr-step-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem .95rem; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: .65rem; background: #fff; }
+        .cr-step-row:last-child { margin-bottom: 0; }
+        .cr-step-left { display: flex; align-items: center; gap: .8rem; }
+        .cr-circle { width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-size: .78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .cr-circle.done { background: #dcfce7; color: #15803d; }
+        .cr-circle.warn { background: #fef3c7; color: #b45309; }
+        .cr-circle.fail { background: #fee2e2; color: #b91c1c; }
+        .cr-step-name { font-size: .85rem; font-weight: 700; color: #0f172a; }
+        .cr-step-hint { font-size: .76rem; color: #64748b; }
+
+        .cr-outcome-box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px; padding: 1.15rem; text-align: center; margin-bottom: .9rem; }
+        .cr-outcome-box.green { background: #f0fdf4; border-color: #bbf7d0; }
+        .cr-outcome-box.amber { background: #fffbeb; border-color: #fde68a; }
+        .cr-outcome-box.red { background: #fef2f2; border-color: #fecaca; }
+
+        .cr-outcome-badge { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; margin-bottom: .55rem; }
+        .cr-outcome-badge.green { background: #dcfce7; color: #15803d; }
+        .cr-outcome-badge.amber { background: #fef3c7; color: #b45309; }
+        .cr-outcome-badge.red { background: #fee2e2; color: #b91c1c; }
+
+        .cr-kv-row { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; padding: .45rem .65rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: .55rem; }
+        .cr-profile-card { border: 1px solid #e2e8f0; border-radius: 9px; padding: .75rem .85rem; background: #fff; text-align: left; margin-bottom: .65rem; }
+        .cr-candidate-option { display: flex; align-items: flex-start; gap: .6rem; border: 1px solid #cbd5e1; border-radius: 9px; padding: .7rem .8rem; background: #fff; text-align: left; margin-bottom: .55rem; cursor: pointer; }
+        .cr-candidate-option:has(input:checked) { border-color: #2563eb; background: #eff6ff; }
+
+        .cr-btn-primary { width: 100%; padding: .58rem 1rem; font-size: .85rem; font-weight: 600; color: #fff; background: #2563eb; border: 1px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none !important; cursor: pointer; }
+        .cr-btn-primary:hover { background: #1d4ed8; color: #fff; }
+        .cr-btn-outline { width: 100%; padding: .52rem 1rem; font-size: .82rem; font-weight: 600; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none !important; cursor: pointer; margin-top: .5rem; }
+        .cr-btn-outline:hover { background: #f1f5f9; color: #0f172a; }
     </style>
 }
 
-<div class="check-page-header d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <div>
-        <div class="check-eyebrow mb-2">Enforcement · Module 3</div>
-        <h1 class="check-title mb-1">Check Offender Records</h1>
-        <p class="text-subtle mb-0">Review the authentication result and confirm the matching offender record.</p>
-    </div>
-    <div class="d-flex align-items-center gap-2" aria-label="Workflow progress">
-        <div class="check-step is-complete"><span class="check-step-number">✓</span><span>Authenticate</span></div>
-        <span class="check-step-line"></span>
-        <div class="check-step is-current"><span class="check-step-number">2</span><span>Check records</span></div>
-        <span class="check-step-line"></span>
-        <div class="check-step"><span class="check-step-number">3</span><span>Manage profile</span></div>
-    </div>
-</div>
-
-@if (!String.IsNullOrWhiteSpace(Model.ErrorMessage))
-{
-    <div class="alert @(Model.DatabaseError ? "alert-danger" : "alert-warning") d-flex align-items-start gap-3 border-0 shadow-sm mb-4" role="alert">
-        <span class="check-status-icon @(Model.DatabaseError ? "danger" : "warning") flex-shrink-0">
-            <i class="bi @(Model.DatabaseError ? "bi-exclamation-triangle" : "bi-shield-exclamation")" aria-hidden="true"></i>
-        </span>
-        <div class="flex-grow-1">
-            <div class="fw-bold mb-1">@(Model.DatabaseError ? "Record check unavailable" : "Authentication required")</div>
-            <div>@Model.ErrorMessage</div>
+<div class="cr-wrap">
+    <div class="cr-header">
+        <div>
+            <div class="cr-eyebrow">Enforcement &middot; Module 3</div>
+            <h1 class="cr-title">Check offender record</h1>
+            <p class="cr-subtitle">Review the authentication result and confirm if the offender is new or existing.</p>
         </div>
-        <a class="btn btn-sm btn-outline-secondary flex-shrink-0" href="@Url.Action("AuthOffender", "Enforcement")">Return to authentication</a>
+        <div class="cr-stepper" aria-label="Workflow progress">
+            <div class="cr-step @(isUnauth ? "" : "done")"><span class="cr-step-num">&#10003;</span><span>Authenticate</span></div>
+            <span class="cr-step-line"></span>
+            <div class="cr-step current"><span class="cr-step-num">2</span><span>Check records</span></div>
+            <span class="cr-step-line"></span>
+            <div class="cr-step"><span class="cr-step-num">3</span><span>Manage profile</span></div>
+        </div>
     </div>
-}
 
-@if (Model.IsAuthenticated && !Model.DatabaseError && !String.IsNullOrWhiteSpace(Model.ResultMessage))
-{
-    <div class="check-panel p-4 p-lg-5 mb-4">
-        <div class="d-flex flex-wrap align-items-start gap-3 mb-4">
-            <span class="check-status-icon @(Model.IsNewOffender ? "warning" : "success") flex-shrink-0">
-                <i class="bi @(Model.IsNewOffender ? "bi-person-plus" : "bi-person-check")" aria-hidden="true"></i>
-            </span>
-            <div class="flex-grow-1">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                    <h2 class="h5 fw-bold text-dark mb-0">@(Model.IsNewOffender ? "New offender" : "Record match found")</h2>
-                    <span class="badge rounded-pill @(Model.IsNewOffender ? "text-bg-warning" : "text-bg-success")">@(Model.IsNewOffender ? "NEW" : candidateCount + " MATCH" + (candidateCount == 1 ? "" : "ES"))</span>
+    @if (TempData["CheckError"] != null || (!string.IsNullOrWhiteSpace(Model.ErrorMessage) && !isUnauth && !isDbError))
+    {
+        <div style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:.8rem 1rem; border-radius:10px; font-size:.84rem; font-weight:600; margin-bottom:1rem;">
+            @(TempData["CheckError"] ?? Model.ErrorMessage)
+        </div>
+    }
+
+    <div class="cr-grid">
+        <!-- LEFT COLUMN -->
+        <div>
+            <!-- Authentication Result Card -->
+            <div class="cr-card">
+                <div class="cr-card-head">
+                    <div>
+                        <h2 class="cr-card-title">Authentication result</h2>
+                        <p class="cr-card-desc">From Authenticate Offender (Module 2).</p>
+                    </div>
+                    @if (isUnauth)
+                    {
+                        <span class="cr-pill cr-pill-red">Not received</span>
+                    }
+                    else if (isMultiple)
+                    {
+                        <span class="cr-pill cr-pill-amber">Multiple matches</span>
+                    }
+                    else
+                    {
+                        <span class="cr-pill cr-pill-green">Result received</span>
+                    }
                 </div>
-                <p class="text-subtle mb-0">@Model.ResultMessage</p>
+
+                @if (Model.VerifiedCaptures != null && Model.VerifiedCaptures.Count > 0)
+                {
+                    using (Html.BeginForm("CheckRecords", "Enforcement", FormMethod.Get, new { @class = "cr-selector-bar" }))
+                    {
+                        <label for="biometricCode" style="font-size:.8rem; font-weight:600; color:#334155; margin:0;">
+                            Verified Capture:
+                        </label>
+                        <select id="biometricCode" name="biometricCode" class="cr-select" onchange="this.form.submit()">
+                            @foreach (var item in Model.VerifiedCaptures)
+                            {
+                                <option value="@item.CaptureCode" @(string.Equals(item.CaptureCode, Model.TemplateId, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>
+                                    @item.DisplayLabel
+                                </option>
+                            }
+                        </select>
+                        if (!string.IsNullOrWhiteSpace(Model.CapturedFullName))
+                        {
+                            <span class="cr-pill cr-pill-blue">
+                                @Model.CapturedFullName (@Model.CapturedBirthday)
+                            </span>
+                        }
+                    }
+                }
+
+                <div class="cr-scan-grid">
+                    <div>
+                        <div class="cr-scan-top">
+                            <span>Face scan</span>
+                            <span class="cr-pill @(isUnauth ? "cr-pill-red" : isMultiple ? "cr-pill-amber" : "cr-pill-green")">
+                                @(isUnauth ? "Not received" : isMultiple ? "Multiple" : "✓ Received")
+                            </span>
+                        </div>
+                        <div class="cr-privacy-box">
+                            <div class="cr-privacy-icon"><i class="bi bi-person-bounding-box"></i></div>
+                            <div class="cr-privacy-title">Preview hidden for privacy</div>
+                            <div class="cr-privacy-sub">@(isUnauth ? "No face result received" : "Face scan received")</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="cr-scan-top">
+                            <span>Fingerprint scan</span>
+                            <span class="cr-pill @(isUnauth ? "cr-pill-red" : isMultiple ? "cr-pill-amber" : "cr-pill-green")">
+                                @(isUnauth ? "Not received" : isMultiple ? "Multiple" : "✓ Received")
+                            </span>
+                        </div>
+                        <div class="cr-privacy-box">
+                            <div class="cr-privacy-icon"><i class="bi bi-fingerprint"></i></div>
+                            <div class="cr-privacy-title">Preview hidden for privacy</div>
+                            <div class="cr-privacy-sub">@(isUnauth ? "No fingerprint result received" : "Fingerprint scan received")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cr-meta-grid">
+                    <div class="cr-meta-tile">
+                        <div class="cr-meta-label">Match result</div>
+                        <div class="cr-meta-val">@(isUnauth ? "Not received" : Model.MatchResult)</div>
+                    </div>
+                    <div class="cr-meta-tile">
+                        <div class="cr-meta-label">Template ID</div>
+                        <div class="cr-meta-val">
+                            @(isUnauth ? "Not received" : (isMultiple ? $"{Model.TemplateId} +{candidateCount - 1}" : Model.TemplateId))
+                        </div>
+                    </div>
+                    <div class="cr-meta-tile">
+                        <div class="cr-meta-label">Confidence</div>
+                        <div class="cr-meta-val">@(isUnauth ? "Not received" : (Model.Confidence ?? "98%"))</div>
+                    </div>
+                </div>
+
+                <p class="cr-card-desc" style="font-size:.76rem;">
+                    Read-only details. This check is recorded with time, officer and result.
+                </p>
+            </div>
+
+            <!-- Checking Progress Card -->
+            <div class="cr-card">
+                <div class="cr-card-head">
+                    <div>
+                        <h2 class="cr-card-title">Checking progress</h2>
+                        <p class="cr-card-desc">Lookup and classification status across offender records.</p>
+                    </div>
+                    <span class="cr-pill @(isUnauth || isDbError ? "cr-pill-red" : isMultiple ? "cr-pill-amber" : "cr-pill-green")">
+                        @(isUnauth || isDbError ? "Stopped" : isMultiple ? "Needs review" : "Complete")
+                    </span>
+                </div>
+
+                <div class="cr-step-row">
+                    <div class="cr-step-left">
+                        <div class="cr-circle @(isUnauth ? "fail" : "done")">@(isUnauth ? "!" : "✓")</div>
+                        <div>
+                            <div class="cr-step-name">Receive authentication result</div>
+                            <div class="cr-step-hint">Take the verified result from Authenticate Offender.</div>
+                        </div>
+                    </div>
+                    <span class="cr-pill @(isUnauth ? "cr-pill-red" : "cr-pill-green")">@(isUnauth ? "Failed" : "Done")</span>
+                </div>
+
+                <div class="cr-step-row">
+                    <div class="cr-step-left">
+                        <div class="cr-circle @(isUnauth ? "" : isDbError ? "fail" : "done")">@(isDbError ? "!" : isUnauth ? "2" : "✓")</div>
+                        <div>
+                            <div class="cr-step-name">Search offender records</div>
+                            <div class="cr-step-hint">Look up the template ID in the offender database.</div>
+                        </div>
+                    </div>
+                    <span class="cr-pill @(isUnauth ? "cr-pill-gray" : isDbError ? "cr-pill-red" : "cr-pill-green")">
+                        @(isUnauth ? "Pending" : isDbError ? "Failed" : "Done")
+                    </span>
+                </div>
+
+                <div class="cr-step-row">
+                    <div class="cr-step-left">
+                        <div class="cr-circle @(isMultiple ? "warn" : (isNew || isExisting) ? "done" : "")">
+                            @(isMultiple ? "?" : (isNew || isExisting) ? "✓" : "3")
+                        </div>
+                        <div>
+                            <div class="cr-step-name">Set offender status</div>
+                            <div class="cr-step-hint">Mark the offender as New or Existing and route.</div>
+                        </div>
+                    </div>
+                    <span class="cr-pill @(isMultiple ? "cr-pill-amber" : (isNew || isExisting) ? "cr-pill-green" : "cr-pill-gray")">
+                        @(isMultiple ? "Needs review" : (isNew || isExisting) ? "Done" : "Pending")
+                    </span>
+                </div>
             </div>
         </div>
 
-        @if (candidateCount > 0)
-        {
-            using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
-            {
-                @Html.AntiForgeryToken()
-                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-                    <div>
-                        <h3 class="h6 fw-bold text-dark mb-1">@(Model.RequiresCandidateSelection ? "Select the correct record" : "Confirm this record")</h3>
-                        <p class="text-subtle small mb-0">Only choose a record that belongs to the authenticated offender.</p>
-                    </div>
-                    <span class="text-subtle small">@candidateCount candidate@(candidateCount == 1 ? "" : "s")</span>
-                </div>
+        <!-- RIGHT COLUMN: CHECK RESULT -->
+        <div>
+            <div class="cr-card">
+                <h3 class="cr-card-title">Check result</h3>
+                <p class="cr-card-desc" style="margin-bottom:1rem;">The status decided by this check.</p>
 
-                <div class="row g-3 mb-4">
-                    @foreach (var candidate in Model.Candidates)
+                @if (isUnauth)
+                {
+                    <div class="cr-outcome-box red">
+                        <div class="cr-outcome-badge red">!</div>
+                        <div style="font-size:.95rem; font-weight:700; color:#b91c1c; margin-bottom:.25rem;">Not authenticated</div>
+                        <div style="font-size:.78rem; color:#7f1d1d;">
+                            No authentication result was received from Authenticate Offender.
+                        </div>
+                    </div>
+
+                    <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong>Not determined</strong></div>
+                    <div class="cr-kv-row"><span style="color:#64748b;">Next step</span><strong>Authenticate again</strong></div>
+                    <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Check stopped</span><span style="font-size:.74rem; color:#64748b;">No status was set</span></div>
+
+                    <a href="@Url.Action("Index", "AuthOffender")" class="cr-btn-primary">
+                        Back to Authenticate Offender
+                    </a>
+                }
+                else if (isDbError)
+                {
+                    <div class="cr-outcome-box red">
+                        <div class="cr-outcome-badge red">!</div>
+                        <div style="font-size:.95rem; font-weight:700; color:#b91c1c; margin-bottom:.25rem;">Database unavailable</div>
+                        <div style="font-size:.78rem; color:#7f1d1d;">
+                            The offender database could not be reached. No status was set.
+                        </div>
+                    </div>
+
+                    <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong>Not determined</strong></div>
+                    <div class="cr-kv-row"><span style="color:#64748b;">Retry attempt</span><strong>@Model.RetryAttempt of 3</strong></div>
+                    <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Check stopped</span><span style="font-size:.74rem; color:#64748b;">Retry the check</span></div>
+
+                    <a href="@Url.Action("CheckRecords", "Enforcement", new { biometricCode = Model.TemplateId, retry = Model.RetryAttempt + 1 })" class="cr-btn-primary">
+                        Retry check
+                    </a>
+                }
+                else if (isNew)
+                {
+                    <div class="cr-outcome-box amber">
+                        <div class="cr-outcome-badge amber">+</div>
+                        <div style="font-size:.95rem; font-weight:700; color:#92400e; margin-bottom:.25rem;">New offender</div>
+                        <div style="font-size:.78rem; color:#78350f;">
+                            No existing record matches this scan. Continue to register a new juvenile.
+                        </div>
+                    </div>
+
+                    <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong style="color:#b45309;">New</strong></div>
+                    <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Next step</span><strong>Register new juvenile</strong></div>
+
+                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
                     {
-                        <div class="col-12 col-xl-6">
-                            <label class="check-record-option h-100">
-                                <span class="d-flex align-items-start gap-3">
-                                    <input class="form-check-input mt-1" type="radio" name="SelectedJuvenileId"
-                                           value="@candidate.JuvenileId" required
-                                           checked="@(Model.SelectedJuvenileId == candidate.JuvenileId ? "checked" : null)"
-                                           aria-label="Select record @candidate.JuvenileId" />
-                                    <span class="flex-grow-1">
-                                        <span class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-                                            <span class="check-record-name">@candidate.FullName</span>
-                                            <span class="badge rounded-pill text-bg-light border">@candidate.RecordStatus</span>
-                                        </span>
-                                        <span class="check-record-id d-block">RECORD J-@candidate.JuvenileId.ToString("D5")</span>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
+                        <button type="submit" class="cr-btn-primary">
+                            Register new juvenile &rarr;
+                        </button>
+                    }
+                }
+                else if (isExisting)
+                {
+                    var match = Model.Candidates[0];
+                    <div class="cr-outcome-box green">
+                        <div class="cr-outcome-badge green">&#10003;</div>
+                        <div style="font-size:.95rem; font-weight:700; color:#15803d; margin-bottom:.25rem;">Existing offender</div>
+                        <div style="font-size:.78rem; color:#166534;">
+                            Matched profile found. Confirm it is the right person.
+                        </div>
+                    </div>
+
+                    <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong style="color:#15803d;">Existing</strong></div>
+
+                    <div class="cr-profile-card">
+                        <div style="font-size:.86rem; font-weight:700; color:#0f172a;">@match.FullName</div>
+                        <div style="font-size:.76rem; color:#64748b; margin-top:.15rem;">
+                            Born @match.BirthDate.ToString("MM/dd/yyyy") &middot; J-@match.JuvenileId.ToString("D5")
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(match.Address))
+                        {
+                            <div style="font-size:.75rem; color:#64748b; margin-top:.15rem;">@match.Address</div>
+                        }
+                    </div>
+
+                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
+                        <input type="hidden" name="SelectedJuvenileId" value="@match.JuvenileId" />
+                        <button type="submit" class="cr-btn-primary">
+                            Update existing profile &rarr;
+                        </button>
+                    }
+                }
+                else if (isMultiple)
+                {
+                    <div class="cr-outcome-box amber">
+                        <div class="cr-outcome-badge amber">?</div>
+                        <div style="font-size:.95rem; font-weight:700; color:#92400e; margin-bottom:.25rem;">Multiple matches</div>
+                        <div style="font-size:.78rem; color:#78350f;">
+                            More than one profile fits this scan. Select the correct one.
+                        </div>
+                    </div>
+
+                    <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong style="color:#b45309;">Needs review</strong></div>
+
+                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
+                        foreach (var candidate in Model.Candidates)
+                        {
+                            <label class="cr-candidate-option">
+                                <input type="radio" name="SelectedJuvenileId" value="@candidate.JuvenileId" required style="margin-top:3px;" />
+                                <span style="display:block;">
+                                    <span style="display:block; font-size:.84rem; font-weight:700; color:#0f172a;">@candidate.FullName</span>
+                                    <span style="display:block; font-size:.75rem; color:#64748b;">
+                                        Born @candidate.BirthDate.ToString("MM/dd/yyyy") &middot; J-@candidate.JuvenileId.ToString("D5")
                                     </span>
                                 </span>
                             </label>
-                        </div>
+                        }
+                        <button type="submit" class="cr-btn-primary" style="margin-top:.35rem;">
+                            Select profile &rarr;
+                        </button>
                     }
-                </div>
 
-                <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-3">
-                    <button type="submit" class="btn btn-dark px-4 py-2">
-                        Confirm existing offender <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-                    </button>
-                    @if (Model.RequiresCandidateSelection)
+                    using (Html.BeginForm("NoCandidateWasCorrect", "Enforcement", FormMethod.Post))
                     {
-                        <span class="text-subtle small">Can’t confirm a match? Return to authentication.</span>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="templateId" value="@Model.TemplateId" />
+                        <button type="submit" class="cr-btn-outline">
+                            None of these (continue as new)
+                        </button>
                     }
-                </div>
-            }
-
-            if (Model.RequiresCandidateSelection)
-            {
-                using (Html.BeginForm("NoCandidateWasCorrect", "Enforcement", FormMethod.Post, new { @class = "mt-2" }))
-                {
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-link link-secondary text-decoration-none px-0">None of these records is correct</button>
-                }
-            }
-        }
-        else if (Model.IsNewOffender)
-        {
-            <div class="check-empty p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div>
-                    <div class="fw-semibold text-dark mb-1">No linked offender record was found</div>
-                    <div class="check-record-meta">Confirm this result to continue to profile registration.</div>
-                </div>
-                @using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post, new { @class = "m-0" }))
-                {
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-dark px-4 py-2">Confirm new offender <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></button>
                 }
             </div>
-        }
+        </div>
     </div>
-}
-else if (!Model.IsAuthenticated && String.IsNullOrWhiteSpace(Model.ErrorMessage))
-{
-    <div class="check-panel p-5 text-center">
-        <span class="check-status-icon warning mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
-        <h2 class="h5 fw-bold text-dark">Authentication result not received</h2>
-        <p class="text-subtle mb-4">Authenticate the offender before starting a record check.</p>
-        <a class="btn btn-dark px-4" href="@Url.Action("AuthOffender", "Enforcement")">Go to authentication</a>
-    </div>
-}
+</div>
