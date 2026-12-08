@@ -1,12 +1,10 @@
-@model Juvenile_Record_System.Controllers.AuthenticateOffenderViewModel
+﻿@model Juvenile_Record_System.Controllers.AuthenticateOffenderViewModel
 @{
     var data = Model ?? new Juvenile_Record_System.Controllers.AuthenticateOffenderViewModel
     {
-        IsDemo = true,
-        DemoScenario = "match",
-        FaceCaptured = true,
-        FingerprintCaptured = true,
-        IncomingBiometricCode = "BIO-2026-001",
+        IsDemo = false,
+        FaceCaptured = false,
+        FingerprintCaptured = false,
         Status = "Ready"
     };
 
@@ -25,7 +23,6 @@
         color: #0f172a;
     }
 
-    /* Demo Simulation Toolbar */
     .demo-toolbar {
         background: #f8fafc;
         border: 1px dashed #94a3b8;
@@ -129,7 +126,29 @@
         margin: 0;
     }
 
-    /* Captured Biometric Cards */
+    .capture-selector-bar {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        flex-wrap: wrap;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.75rem 0.9rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .capture-select {
+        flex: 1;
+        min-width: 220px;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.84rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #0f172a;
+    }
+
     .scan-pair-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -200,8 +219,16 @@
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 1rem;
+        padding: 0.75rem;
+        overflow: hidden;
     }
+
+        .privacy-scan-box img {
+            max-height: 145px;
+            max-width: 100%;
+            border-radius: 8px;
+            object-fit: contain;
+        }
 
     .privacy-icon-box {
         width: 42px;
@@ -285,7 +312,6 @@
         pointer-events: none;
     }
 
-    /* Matching Progress Steps */
     .step-row {
         display: flex;
         justify-content: space-between;
@@ -343,7 +369,6 @@
         color: #64748b;
     }
 
-    /* Right Column Cards */
     .result-box {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -393,13 +418,16 @@
 
 <div class="auth-page-wrap">
 
-    @if (Model != null && Model.IsDemo)
+    @if (data.IsDemo)
     {
         <div class="demo-toolbar">
             <span class="demo-toolbar-label">
-                Demo Mode (In-Memory Template Lookup — No DB Writes):
+                Demo Mode (In-Memory Template Lookup â€” No DB Writes):
             </span>
             <div class="demo-btn-group">
+                <a href="@Url.Action("Index", "AuthOffender")" class="demo-pill">
+                    Switch to Live Database
+                </a>
                 <a href="@Url.Action("Index", "AuthOffender", new { demo = "match" })"
                    class="demo-pill @(data.DemoScenario == "match" ? "active" : "")">
                     Simulate Valid Match
@@ -413,6 +441,13 @@
                     Simulate Missing Scans
                 </a>
             </div>
+        </div>
+    }
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; padding:0.85rem 1rem; border-radius:10px; font-size:0.85rem; font-weight:600; margin-bottom:1rem;">
+            @TempData["SuccessMessage"]
         </div>
     }
 
@@ -436,47 +471,85 @@
                         <h2 class="card-section-title">Captured biometrics</h2>
                         <p class="card-section-desc">Both scans are required before authentication.</p>
                     </div>
-                    <span class="pill-badge @(Model.FaceCaptured && Model.FingerprintCaptured ? "pill-green" : "pill-amber")">
-                        @(Model.FaceCaptured && Model.FingerprintCaptured ? "✓ Scans Ready" : "Scans Incomplete")
+                    <span class="pill-badge @(data.FaceCaptured && data.FingerprintCaptured ? "pill-green" : "pill-amber")">
+                        @(data.FaceCaptured && data.FingerprintCaptured ? "Scans Ready" : "Scans Incomplete")
                     </span>
                 </div>
+
+                @if (!data.IsDemo && data.AvailableCaptures != null && data.AvailableCaptures.Count > 0)
+                {
+                    using (Html.BeginForm("Index", "AuthOffender", FormMethod.Get, new { @class = "capture-selector-bar" }))
+                    {
+                        <label for="biometricCode" style="font-size:0.8rem; font-weight:600; color:#334155; margin:0;">
+                            Active Capture:
+                        </label>
+                        <select id="biometricCode" name="biometricCode" class="capture-select" onchange="this.form.submit()">
+                            @foreach (var item in data.AvailableCaptures)
+                            {
+                                <option value="@item.CaptureCode" @(string.Equals(item.CaptureCode, data.IncomingBiometricCode, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>
+                                    @item.DisplayLabel
+                                </option>
+                            }
+                        </select>
+                        if (!string.IsNullOrWhiteSpace(data.CapturedFullName))
+                        {
+                            <span class="pill-badge pill-blue">
+                                @data.CapturedFullName (@data.CapturedBirthday)
+                            </span>
+                        }
+                    }
+                }
 
                 <div class="scan-pair-grid">
                     <!-- Face Scan -->
                     <div>
                         <div class="scan-slot-top">
                             <span class="slot-title">Face scan</span>
-                            <span class="pill-badge @(Model.FaceCaptured ? "pill-green" : "pill-red")">
-                                @(Model.FaceCaptured ? "✓ Captured" : "Missing")
+                            <span class="pill-badge @(data.FaceCaptured ? "pill-green" : "pill-red")">
+                                @(data.FaceCaptured ? "Captured" : "Missing")
                             </span>
                         </div>
                         <div class="privacy-scan-box">
-                            <div class="privacy-icon-box">&#128100;</div>
-                            <div class="privacy-title">
-                                @(Model.FaceCaptured ? "Preview hidden for privacy" : "No face scan received")
-                            </div>
-                            <div class="privacy-sub">
-                                @(Model.FaceCaptured ? "Face scan received" : "Capture face scan first")
-                            </div>
+                            @if (data.FaceCaptured && !string.IsNullOrWhiteSpace(data.FaceScanPath))
+                            {
+                                <img src="@data.FaceScanPath" alt="Captured face photo" />
+                            }
+                            else
+                            {
+                                <div class="privacy-icon-box">&#128100;</div>
+                                <div class="privacy-title">
+                                    @(data.FaceCaptured ? "Preview hidden for privacy" : "No face scan received")
+                                </div>
+                                <div class="privacy-sub">
+                                    @(data.FaceCaptured ? "Face scan received" : "Capture face scan first")
+                                </div>
+                            }
                         </div>
                     </div>
 
                     <!-- Fingerprint Scan -->
                     <div>
                         <div class="scan-slot-top">
-                            <span class="slot-title">Fingerprint scan</span>
-                            <span class="pill-badge @(Model.FingerprintCaptured ? "pill-green" : "pill-red")">
-                                @(Model.FingerprintCaptured ? "✓ Captured" : "Missing")
+                            <span class="slot-title">Fingerprint scan @(string.IsNullOrWhiteSpace(data.CapturedFingerName) ? "" : "(" + data.CapturedFingerName + ")")</span>
+                            <span class="pill-badge @(data.FingerprintCaptured ? "pill-green" : "pill-red")">
+                                @(data.FingerprintCaptured ? "Captured" : "Missing")
                             </span>
                         </div>
                         <div class="privacy-scan-box">
-                            <div class="privacy-icon-box">&#128274;</div>
-                            <div class="privacy-title">
-                                @(Model.FingerprintCaptured ? "Preview hidden for privacy" : "No fingerprint scan received")
-                            </div>
-                            <div class="privacy-sub">
-                                @(Model.FingerprintCaptured ? "Fingerprint scan received" : "Capture AS608 scan first")
-                            </div>
+                            @if (data.FingerprintCaptured && !string.IsNullOrWhiteSpace(data.FingerprintScanPath))
+                            {
+                                <img src="@data.FingerprintScanPath" alt="Captured fingerprint preview" />
+                            }
+                            else
+                            {
+                                <div class="privacy-icon-box">&#128274;</div>
+                                <div class="privacy-title">
+                                    @(data.FingerprintCaptured ? "Preview hidden for privacy" : "No fingerprint scan received")
+                                </div>
+                                <div class="privacy-sub">
+                                    @(data.FingerprintCaptured ? "Fingerprint template received" : "Capture fingerprint scan first")
+                                </div>
+                            }
                         </div>
                     </div>
                 </div>
@@ -495,14 +568,14 @@
                     <div class="card-footer-actions">
                         <span style="font-size: 0.8rem; color: #64748b;">
                             @(isAuthenticated
-                                ? "Identity verified against stored biometric templates."
+                                ? "Biometrics verified. Proceed to Check Records to confirm offender status."
                                 : "Scans are available for this lookup. No identity has been verified yet.")
                         </span>
                         <div style="display: flex; gap: 0.6rem;">
-                            <a href="@Url.Action("Recapture", "AuthOffender")" class="btn-secondary-outline">
+                            <a href="@Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo })" class="btn-secondary-outline">
                                 &#8635; Recapture biometrics
                             </a>
-                            <button type="submit" class="btn-primary-auth">
+                            <button type="submit" class="btn-primary-auth @(data.FaceCaptured && data.FingerprintCaptured ? "" : "btn-disabled")">
                                 &#128269; Authenticate offender
                             </button>
                         </div>
@@ -522,45 +595,42 @@
                     </span>
                 </div>
 
-                <!-- Step 1 -->
                 <div class="step-row">
                     <div class="step-left">
-                        <div class="step-num-circle @(Model.Step1Status == "Completed" ? "done" : Model.Step1Status == "Failed" ? "fail" : "")">1</div>
+                        <div class="step-num-circle @(data.Step1Status == "Completed" ? "done" : data.Step1Status == "Failed" ? "fail" : "")">1</div>
                         <div>
                             <div class="step-title">Extract biometric features</div>
                             <div class="step-desc">Process the captured face and fingerprint scans.</div>
                         </div>
                     </div>
-                    <span class="pill-badge @(Model.Step1Status == "Completed" ? "pill-green" : Model.Step1Status == "Failed" ? "pill-red" : "pill-gray")">
-                        @Model.Step1Status
+                    <span class="pill-badge @(data.Step1Status == "Completed" ? "pill-green" : data.Step1Status == "Failed" ? "pill-red" : "pill-gray")">
+                        @data.Step1Status
                     </span>
                 </div>
 
-                <!-- Step 2 -->
                 <div class="step-row">
                     <div class="step-left">
-                        <div class="step-num-circle @(Model.Step2Status == "Completed" ? "done" : "")">2</div>
+                        <div class="step-num-circle @(data.Step2Status == "Completed" ? "done" : "")">2</div>
                         <div>
                             <div class="step-title">Search stored templates</div>
                             <div class="step-desc">Query the database and compare feature vectors.</div>
                         </div>
                     </div>
-                    <span class="pill-badge @(Model.Step2Status == "Completed" ? "pill-green" : "pill-gray")">
-                        @Model.Step2Status
+                    <span class="pill-badge @(data.Step2Status == "Completed" ? "pill-green" : "pill-gray")">
+                        @data.Step2Status
                     </span>
                 </div>
 
-                <!-- Step 3 -->
                 <div class="step-row">
                     <div class="step-left">
-                        <div class="step-num-circle @(Model.Step3Status == "Completed" ? "done" : Model.Step3Status == "Failed" ? "fail" : "")">3</div>
+                        <div class="step-num-circle @(data.Step3Status == "Completed" ? "done" : data.Step3Status == "Failed" ? "fail" : "")">3</div>
                         <div>
                             <div class="step-title">Verify identity and route</div>
-                            <div class="step-desc">Map a verified match to the correct offender profile.</div>
+                            <div class="step-desc">Map a verified match or new intake to Check Records.</div>
                         </div>
                     </div>
-                    <span class="pill-badge @(Model.Step3Status == "Completed" ? "pill-green" : Model.Step3Status == "Failed" ? "pill-red" : "pill-gray")">
-                        @Model.Step3Status
+                    <span class="pill-badge @(data.Step3Status == "Completed" ? "pill-green" : data.Step3Status == "Failed" ? "pill-red" : "pill-gray")">
+                        @data.Step3Status
                     </span>
                 </div>
             </div>
@@ -574,7 +644,7 @@
                     <h3 class="card-section-title" style="font-size: 0.98rem;">Authentication result</h3>
                     @if (isAuthenticated)
                     {
-                        <span class="pill-badge pill-green">&#10003; Verified Match</span>
+                        <span class="pill-badge pill-green">&#10003; Verified</span>
                     }
                     else if (isFailed)
                     {
@@ -585,29 +655,31 @@
                         <span class="pill-badge pill-blue">&#10003; Ready to authenticate</span>
                     }
                 </div>
-                <p class="card-section-desc">The verified profile will appear here.</p>
+                <p class="card-section-desc">The verified identity details will appear here.</p>
 
                 @if (isAuthenticated)
                 {
                     <div class="result-box verified">
                         <div style="font-size: 0.85rem; font-weight: 700; color: #15803d; margin-bottom: 0.5rem;">
-                            Offender Identity Verified
+                            @(data.IsExistingOffenderMatch ? "Existing Offender Matched" : "Biometrics Verified (New Intake)")
                         </div>
                         <div class="profile-meta-row">
                             <span style="color:#64748b;">Full Name</span>
-                            <strong>@Model.MatchedFullName</strong>
+                            <strong>@data.MatchedFullName</strong>
                         </div>
                         <div class="profile-meta-row">
                             <span style="color:#64748b;">Biometric ID</span>
-                            <strong>@Model.MatchedBiometricCode</strong>
+                            <strong>@data.MatchedBiometricCode</strong>
                         </div>
                         <div class="profile-meta-row">
                             <span style="color:#64748b;">Birthday</span>
-                            <strong>@Model.MatchedBirthday</strong>
+                            <strong>@data.MatchedBirthday</strong>
                         </div>
                         <div class="profile-meta-row">
-                            <span style="color:#64748b;">Vector Match Score</span>
-                            <strong style="color:#15803d;">@Model.MatchConfidence.ToString("0.0")%</strong>
+                            <span style="color:#64748b;">Record Status</span>
+                            <strong style="color:#15803d;">
+                                @(data.IsExistingOffenderMatch ? $"Linked (J-{data.MatchedOffenderId:D5})" : "No Prior Record")
+                            </strong>
                         </div>
                     </div>
                 }
@@ -624,35 +696,36 @@
                 }
             </div>
 
-            <!-- Profile Destination Card -->
+            <!-- Next Step Destination Card -->
             <div class="ui-card">
-                <h3 class="card-section-title" style="font-size: 0.98rem;">Profile destination</h3>
+                <h3 class="card-section-title" style="font-size: 0.98rem;">Next step</h3>
                 <p class="card-section-desc" style="margin-bottom: 0.9rem;">
-                    @(isAuthenticated ? "Verified profile ready to open" : "Available after a verified match")
+                    @(isAuthenticated ? "Verified biometrics ready for record check" : "Available after biometric verification")
                 </p>
 
                 <a href="@(isAuthenticated
-                        ? Url.Action("Index", "ManageProfile", new { biometricCode = Model.MatchedBiometricCode })
+                        ? (data.IsDemo
+                            ? Url.Action("Index", "ManageProfile", new { biometricCode = data.MatchedBiometricCode })
+                            : Url.Action("CheckRecords", "Enforcement"))
                         : "#")"
                    class="btn-primary-auth @(isAuthenticated ? "" : "btn-disabled")"
                    style="width: 100%; justify-content: center; margin-bottom: 0.75rem;">
-                    Open offender profile &rarr;
+                    @(data.IsDemo ? "Open offender profile" : "Check offender records") &rarr;
                 </a>
 
                 <p style="font-size: 0.78rem; color: #64748b; margin: 0; line-height: 1.45;">
-                    A verified identity is mapped to its existing profile. This lookup does not create a new record.
+                    Verifying biometrics unlocks Module 3 (Check Offender Records) to confirm whether this subject is a new intake or an existing offender.
                 </p>
             </div>
 
-            <!-- Biometric Match Failed Card (Shown on Failed Lookup) -->
             @if (isFailed)
             {
                 <div class="failure-card">
                     <div class="failure-title">&#9888; Biometric Match Failed</div>
                     <p class="failure-desc">
-                        Identity could not be verified. Recapture the face and fingerprint scans, then try again. No profile will be opened.
+                        Identity could not be verified. Recapture the face and fingerprint scans, then try again.
                     </p>
-                    <a href="@Url.Action("Recapture", "AuthOffender")" class="btn-secondary-outline" style="width:100%; justify-content:center;">
+                    <a href="@Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo })" class="btn-secondary-outline" style="width:100%; justify-content:center;">
                         &#8635; Recapture biometrics
                     </a>
                 </div>
@@ -660,3 +733,6 @@
         </div>
     </div>
 </div>
+
+
+
