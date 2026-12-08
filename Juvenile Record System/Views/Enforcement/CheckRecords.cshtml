@@ -94,8 +94,7 @@
 <div class="cr-wrap">
     <div class="cr-header">
         <div>
-            <div class="cr-eyebrow">Enforcement &middot; Module 3</div>
-            <h1 class="cr-title">Check offender record</h1>
+            <h1 class="cr-title">Check Offender Record</h1>
             <p class="cr-subtitle">Review the authentication result and confirm if the offender is new or existing.</p>
         </div>
         <div class="cr-stepper" aria-label="Workflow progress">
@@ -121,8 +120,8 @@
             <div class="cr-card">
                 <div class="cr-card-head">
                     <div>
-                        <h2 class="cr-card-title">Authentication result</h2>
-                        <p class="cr-card-desc">From Authenticate Offender (Module 2).</p>
+                        <h2 class="cr-card-title">Authentication Result</h2>
+                        <p class="cr-card-desc">From Authenticate Offender.</p>
                     </div>
                     @if (isUnauth)
                     {
@@ -218,7 +217,7 @@
             <div class="cr-card">
                 <div class="cr-card-head">
                     <div>
-                        <h2 class="cr-card-title">Checking progress</h2>
+                        <h2 class="cr-card-title">Checking Progress</h2>
                         <p class="cr-card-desc">Lookup and classification status across offender records.</p>
                     </div>
                     <span class="cr-pill @(isUnauth || isDbError ? "cr-pill-red" : isMultiple ? "cr-pill-amber" : "cr-pill-green")">
@@ -270,7 +269,7 @@
         <!-- RIGHT COLUMN: CHECK RESULT -->
         <div>
             <div class="cr-card">
-                <h3 class="cr-card-title">Check result</h3>
+                <h3 class="cr-card-title">Check Result</h3>
                 <p class="cr-card-desc" style="margin-bottom:1rem;">The status decided by this check.</p>
 
                 @if (isUnauth)

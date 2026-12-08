@@ -263,9 +263,18 @@
 
                     if (canAccess("Authenticate"))
                     {
-                        <li class="@(currentController == "AuthOffender" || (currentController == "Enforcement" && (currentAction == "AuthOffender" || currentAction == "CheckRecords")) ? "active" : "")">
+                        <li class="@(currentController == "AuthOffender" || (currentController == "Enforcement" && currentAction == "AuthOffender") ? "active" : "")">
                             <a href="@Url.Action("Index", "AuthOffender")" class="text-decoration-none">
-                                <i class="bi bi-fingerprint me-2"></i> Verify & Check Offender
+                                <i class="bi bi-fingerprint me-2"></i> Authenticate Offender
+                            </a>
+                        </li>
+                    }
+
+                    if (canAccess("CheckRecords"))
+                    {
+                        <li class="@(currentController == "Enforcement" && currentAction == "CheckRecords" ? "active" : "")">
+                            <a href="@Url.Action("CheckRecords", "Enforcement")" class="text-decoration-none">
+                                <i class="bi bi-journal-check me-2"></i> Check Offender Records
                             </a>
                         </li>
                     }

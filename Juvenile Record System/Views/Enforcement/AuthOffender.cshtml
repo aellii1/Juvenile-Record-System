@@ -253,6 +253,8 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .pill-green {
@@ -531,7 +533,7 @@
 
     <div class="auth-page-header">
         <div>
-            <h1 class="page-heading">Authenticate offender</h1>
+            <h1 class="page-heading">Authenticate Offender</h1>
             <p class="page-subheading">Verify captured biometrics to find and open the correct offender profile.</p>
         </div>
         <div class="ao-stepper" aria-label="Workflow progress">
@@ -553,7 +555,7 @@
             <div class="ui-card">
                 <div class="card-header-flex">
                     <div>
-                        <h2 class="card-section-title">Captured biometrics</h2>
+                        <h2 class="card-section-title">Captured Biometrics</h2>
                         <p class="card-section-desc">Both scans are required before authentication.</p>
                     </div>
                     <span class="pill-badge @(data.FaceCaptured && data.FingerprintCaptured ? "pill-green" : "pill-amber")">
@@ -657,7 +659,10 @@
                                 : "Scans are available for this lookup. No identity has been verified yet.")
                         </span>
                         <div style="display: flex; gap: 0.6rem;">
-                            <a href="@Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo })" class="btn-secondary-outline">
+                            <a href="@(isAuthenticated ? "#" : Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo }))"
+                               class="btn-secondary-outline @(isAuthenticated ? "btn-disabled" : "")"
+                               aria-disabled="@(isAuthenticated ? "true" : "false")"
+                               tabindex="@(isAuthenticated ? "-1" : null)">
                                 &#8635; Recapture biometrics
                             </a>
                             <button type="submit" class="btn-primary-auth @(data.FaceCaptured && data.FingerprintCaptured ? "" : "btn-disabled")">
@@ -672,7 +677,7 @@
             <div class="ui-card">
                 <div class="card-header-flex" style="margin-bottom: 1rem;">
                     <div>
-                        <h2 class="card-section-title">Matching progress</h2>
+                        <h2 class="card-section-title">Matching Progress</h2>
                         <p class="card-section-desc">Live extraction, template query, and feature vector verification.</p>
                     </div>
                     <span class="pill-badge @(isAuthenticated ? "pill-green" : isFailed ? "pill-red" : "pill-gray")">
@@ -726,7 +731,7 @@
             <!-- Authentication Result Card -->
             <div class="ui-card">
                 <div class="card-header-flex" style="margin-bottom: 0.5rem;">
-                    <h3 class="card-section-title" style="font-size: 0.98rem;">Authentication result</h3>
+                    <h3 class="card-section-title" style="font-size: 0.98rem;">Authentication Result</h3>
                     @if (isAuthenticated)
                     {
                         <span class="pill-badge pill-green">&#10003; Verified</span>
@@ -783,7 +788,7 @@
 
             <!-- Next Step Destination Card -->
             <div class="ui-card">
-                <h3 class="card-section-title" style="font-size: 0.98rem;">Next step</h3>
+                <h3 class="card-section-title" style="font-size: 0.98rem;">Check Records Data</h3>
                 <p class="card-section-desc" style="margin-bottom: 0.9rem;">
                     @(isAuthenticated ? "Verified biometrics ready for record check" : "Available after biometric verification")
                 </p>
