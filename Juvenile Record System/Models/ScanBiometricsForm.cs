@@ -39,6 +39,7 @@ namespace Juvenile_Record_System.Models
         public string Token { get; set; }
         public string Finger { get; set; }
         public byte[] Template { get; set; }
+        public bool Simulated { get; set; }
         public byte[] ImagePng { get; set; }
     }
 }

@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using System.Web.Mvc;
 using Juvenile_Record_System.Helpers;
@@ -20,7 +21,7 @@ namespace Juvenile_Record_System.Controllers
     /// The page itself is Views/Enforcement/ScanBiometrics.cshtml (opened from the sidebar via
     /// Enforcement/ScanBiometrics). This controller does the work behind its buttons:
     ///   - ScannerStatus      is the fingerprint scanner plugged in?
-    ///   - ScanFirst/Second   two scans of the same finger -> one fingerprint template
+    ///   - ScanSecond        captures a ZKTeco print (AS608 also needs ScanFirst)
     ///   - Submit             saves name + face photo + fingerprint, then opens Authenticate Offender
     ///   - Photo/Fingerprint  show saved images (for the other modules)
     /// </summary>
@@ -37,29 +38,35 @@ namespace Juvenile_Record_System.Controllers
             return View(ViewPath);
         }
 
-        // GET: ScanBiometrics/ScannerStatus
-        [HttpGet]
-        public JsonResult ScannerStatus(string simulate)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<JsonResult> ScannerStatus(string simulate)
         {
             if (IsSimulation(simulate))
             {
                 return Json(new { connected = true, simulated = true, port = "SIMULATED",
-                    message = "Test mode: no real scanner is used." }, JsonRequestBehavior.AllowGet);
+                    message = "Test mode: no real scanner is used." });
             }
 
             try
             {
+                if (ZkFingerBridge.Enabled)
+                {
+                    var reply = await ReadZkFingerAsync("connect");
+                    return Json(new { connected = reply.connected, message = reply.product ?? "ZKTeco reader ready." });
+                }
+
                 var status = As608Scanner.Use(s => new
                 {
                     connected = true,
                     port = s.PortName,
                     message = "Scanner ready on " + s.PortName
                 });
-                return Json(status, JsonRequestBehavior.AllowGet);
+                return Json(status);
             }
             catch (FingerprintException ex)
             {
-                return Json(new { connected = false, port = (string)null, message = ex.Message }, JsonRequestBehavior.AllowGet);
+                return Json(new { connected = false, port = (string)null, message = ex.Message });
             }
         }
 
@@ -70,6 +77,8 @@ namespace Juvenile_Record_System.Controllers
         public JsonResult ScanFirst(string simulate)
         {
             Session.Remove(PendingKey);
+            if (ZkFingerBridge.Enabled)
+                return Json(new { ok = false, message = "ZKTeco capture uses one scan." });
             if (IsSimulation(simulate))
             {
                 Thread.Sleep(1200);
@@ -93,12 +102,13 @@ namespace Juvenile_Record_System.Controllers
         }
 
         // POST: ScanBiometrics/ScanSecond
-        // Waits for the finger to be lifted and placed again, combines both scans into one
-        // template, and keeps it in the session until the form is submitted.
+        // Capture with ZKTeco, or complete the existing two-scan AS608 flow.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult ScanSecond(string finger, string simulate)
+        [AsyncTimeout(55000)]
+        public async Task<JsonResult> ScanSecond(string finger, string simulate)
         {
+            Session.Remove(PendingKey);
             if (!ScanBiometricsForm.Fingers.Contains(finger)) finger = "Right Index Finger";
 
             if (IsSimulation(simulate))
@@ -111,6 +121,7 @@ namespace Juvenile_Record_System.Controllers
                     Token = Guid.NewGuid().ToString("N"),
                     Finger = finger,
                     Template = fakeTemplate,
+                    Simulated = true,
                     ImagePng = SimulatedFingerprintPng()
                 };
                 Session[PendingKey] = fake;
@@ -123,7 +134,13 @@ namespace Juvenile_Record_System.Controllers
 
             try
             {
-                PendingFingerprint pending = As608Scanner.Use(s =>
+                PendingFingerprint pending;
+                if (ZkFingerBridge.Enabled)
+                {
+                    var reply = await ReadZkFingerAsync("capture");
+                    pending = ZkFingerCapture(finger, reply, includeImage);
+                }
+                else pending = As608Scanner.Use(s =>
                 {
                     s.WaitForFingerRemoved(FingerTimeout);
                     s.WaitForFinger(FingerTimeout);
@@ -212,6 +229,7 @@ namespace Juvenile_Record_System.Controllers
             }
 
             if (!fingerprintOk) form.Errors.Add("Scan the fingerprint.");
+            else if (pending.Simulated) form.Errors.Add("Capture a real fingerprint before submitting.");
 
             if (form.Errors.Count > 0)
             {
@@ -246,7 +264,7 @@ namespace Juvenile_Record_System.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("Saving biometric capture failed: " + ex);
-                form.Errors.Add("Could not save to the database: " + ex.GetBaseException().Message);
+                form.Errors.Add("The capture could not be saved. Check the database connection and try submitting again.");
                 return View(ViewPath, form);
             }
 
@@ -255,13 +273,20 @@ namespace Juvenile_Record_System.Controllers
 
             TempData["SuccessMessage"] = "Biometrics saved as " + capture.CaptureCode + ". Proceed with authentication.";
             TempData["BiometricCaptureId"] = capture.CaptureId;
-            return RedirectToAction("AuthOffender", "Enforcement", new { captureId = capture.CaptureCode });
+            return RedirectToAction("AuthOffender", "Enforcement", new
+            {
+                biometricCode = capture.CaptureCode,
+                facePath = Url.Action("Photo", "ScanBiometrics", new { id = capture.CaptureId }),
+                fingerPath = capture.FingerprintImage == null ? null :
+                    Url.Action("Fingerprint", "ScanBiometrics", new { id = capture.CaptureId })
+            });
         }
 
         // GET: ScanBiometrics/Photo/5  -> face photo of capture 5 (use in <img src="...">)
         [HttpGet]
         public ActionResult Photo(int id)
         {
+            Response.Cache.SetNoStore();
             using (var db = new BiometricsContext())
             {
                 db.EnsureTable();
@@ -276,6 +301,7 @@ namespace Juvenile_Record_System.Controllers
         [HttpGet]
         public ActionResult Fingerprint(int id)
         {
+            Response.Cache.SetNoStore();
             using (var db = new BiometricsContext())
             {
                 db.EnsureTable();
@@ -284,6 +310,32 @@ namespace Juvenile_Record_System.Controllers
                 if (image == null) return HttpNotFound();
                 return File(image, "image/png");
             }
+        }
+
+        private Task<ZkFingerReply> ReadZkFingerAsync(string operation) =>
+            ZkFingerBridge.ReadAsync(operation, Server.MapPath("~/App_Data/ZkFingerWorker.exe"), Request.IsLocal);
+
+        private static PendingFingerprint ZkFingerCapture(string finger, ZkFingerReply reply, bool includeImage)
+        {
+            const string prefix = "data:image/png;base64,";
+            if (string.IsNullOrEmpty(reply.template) || reply.image == null ||
+                !reply.image.StartsWith(prefix, StringComparison.Ordinal))
+                throw new FingerprintException("The reader returned an incomplete print. Scan again.");
+
+            try
+            {
+                byte[] template = Convert.FromBase64String(reply.template);
+                if (template.Length == 0 || template.Length > 2048)
+                    throw new FingerprintException("The reader returned an invalid template size. Scan again.");
+                return new PendingFingerprint
+                {
+                    Token = Guid.NewGuid().ToString("N"),
+                    Finger = finger,
+                    Template = template,
+                    ImagePng = includeImage ? Convert.FromBase64String(reply.image.Substring(prefix.Length)) : null
+                };
+            }
+            catch (FormatException) { throw new FingerprintException("The reader returned an invalid print. Scan again."); }
         }
 
         // ------------------------------------------------------------------
@@ -369,7 +421,11 @@ namespace Juvenile_Record_System.Controllers
                 return false;
             }
             mimeType = match.Groups[1].Value;
-            return bytes.Length > 0;
+            if (mimeType == "image/jpeg")
+                return bytes.Length >= 4 && bytes[0] == 0xff && bytes[1] == 0xd8 &&
+                       bytes[bytes.Length - 2] == 0xff && bytes[bytes.Length - 1] == 0xd9;
+            byte[] pngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };
+            return bytes.Length >= pngSignature.Length && bytes.Take(pngSignature.Length).SequenceEqual(pngSignature);
         }
     }
 }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <ZkFingerPlatform Condition="'$(ZkFingerPlatform)' == ''">x86</ZkFingerPlatform>
+    <PlatformTarget>$(ZkFingerPlatform)</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+  <Target Name="CopyScannerWorker" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../Juvenile Record System/App_Data" />
+  </Target>
+</Project>

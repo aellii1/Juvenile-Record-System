@@ -353,6 +353,8 @@
                 clear: "@Url.Action("ClearFingerprint", "ScanBiometrics")"
             };
 
+            var provider = "@(string.Equals(System.Configuration.ConfigurationManager.AppSettings["FingerprintProvider"], "AS608", StringComparison.OrdinalIgnoreCase) ? "AS608" : "ZKTeco")";
+
             // Test mode without a scanner: open this page with ?simulate=1 (only works on your own laptop in Visual Studio).
             var simulate = /[?&]simulate=1(&|$)/.test(window.location.search) ? "1" : "";
 
@@ -458,10 +460,10 @@
 
             // Draws an image or video frame onto a canvas (max 800px wide) and returns a JPEG data URL.
             function toJpeg(source, width, height) {
-                var scale = Math.min(1, 800 / width);
+                var scale = Math.min(1, 800 / Math.max(width, height));
                 var canvas = $("photoCanvas");
-                canvas.width = Math.round(width * scale);
-                canvas.height = Math.round(height * scale);
+                canvas.width = Math.max(1, Math.round(width * scale));
+                canvas.height = Math.max(1, Math.round(height * scale));
                 canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
                 return canvas.toDataURL("image/jpeg", 0.88);
             }
@@ -508,6 +510,10 @@
                 if (!file) return;
                 if (!/^image\/(jpeg|png)$/.test(file.type)) {
                     alert("Please choose a JPG or PNG image.");
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    alert("Choose a face photo under 5 MB.");
                     return;
                 }
                 var reader = new FileReader();
@@ -576,8 +582,7 @@
 
             function checkScanner() {
                 setBadge($("scannerBadge"), "Checking Scanner…", "muted");
-                return fetch(urls.status + "?simulate=" + simulate + "&t=" + Date.now(), { credentials: "same-origin", cache: "no-store" })
-                    .then(readJson)
+                return postForm(urls.status)
                     .then(function (r) {
                         if (r.simulated) {
                             setBadge($("scannerBadge"), "Test Mode (No Scanner)", "warning", r.message);
@@ -601,12 +606,16 @@
                 setScanning(true);
                 setFingerStatus("Place the finger on the scanner…", "text-primary fw-semibold");
 
-                postForm(urls.scanFirst)
-                    .then(function (r) {
+                var data = { finger: $("finger").value };
+                var scan = provider === "AS608" && !simulate
+                    ? postForm(urls.scanFirst).then(function (r) {
                         if (!r.ok) throw new Error(r.message);
-                        setFingerStatus("Lift the finger, then place the SAME finger again…", "text-primary fw-semibold");
-                        return postForm(urls.scanSecond, { finger: $("finger").value });
+                        setFingerStatus("Lift the finger, then place the same finger again.", "text-primary fw-semibold");
+                        return postForm(urls.scanSecond, data);
                     })
+                    : postForm(urls.scanSecond, data);
+
+                scan
                     .then(function (r) {
                         if (!r.ok) throw new Error(r.message);
                         $("fingerprintToken").value = r.token;

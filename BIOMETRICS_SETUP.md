@@ -1,3 +1,13 @@
+## ZKTeco on the cj branch
+
+1. Install the seller’s ZKFinger SDK 5.x and driver on the Windows workstation with the USB reader. Confirm the seller’s C# demo can scan, then close it.
+2. Open **Juvenile Record System.slnx** in Visual Studio with ASP.NET and web development and the .NET Framework 4.7.2 targeting pack. Restore the existing NuGet packages and build the solution. The build places the scanner worker in the site’s App_Data.
+3. Leave `FingerprintProvider` set to `ZKTeco` in the web project’s **Web.config**. If automatic SDK discovery fails, set `ZkFingerSdkPath` to the full installed **libzkfpcsharp.dll** path. The worker defaults to x86. For an x64-only SDK build the solution with `-p:ZkFingerPlatform=x64` from Visual Studio’s Developer Command Prompt.
+4. Start the MVC web project on localhost, sign in, and open **Enforcement → Scan Face ID & Biometrics**. Enter fictional test details, capture or upload a face photo, then click **Scan Fingerprint** and place your finger on the reader. ZKTeco uses one scan.
+5. Submit to save the capture to the existing database and pass its capture code to **Authenticate Offender**. The receiving module runs its existing demo matcher. A saved capture remains pending for the next module.
+
+Local debug `?simulate=1` supports testing the preview. A simulated scan cannot be submitted. To use the existing AS608 hardware path, set `FingerprintProvider` to `AS608` and follow the serial setup below.
+
 # Scan Face ID & Biometrics: setup notes
 
 This module captures the person's basic info, a face photo (laptop webcam) and a fingerprint

@@ -185,6 +185,7 @@
     </Compile>
     <Compile Include="Helper\AuditLogger.cs" />
     <Compile Include="Helper\As608Scanner.cs" />
+    <Compile Include="Helper\ZkFingerBridge.cs" />
     <Compile Include="Helper\AuthorizeRoleAttribute.cs" />
     <Compile Include="Helper\PermitHelper.cs" />
     <Compile Include="Helper\PasswordHasher.cs" />
@@ -309,6 +310,11 @@
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZkFingerWorker\ZkFingerWorker.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
   <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
