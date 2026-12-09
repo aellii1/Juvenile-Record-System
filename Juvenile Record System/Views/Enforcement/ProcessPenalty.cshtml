@@ -357,11 +357,24 @@
 
     .pp-panel {
         display: none;
+        animation: ppSlideIn 0.2s ease;
     }
 
         .pp-panel.active {
             display: block;
         }
+
+    @@keyframes ppSlideIn {
+        from {
+            opacity: 0;
+            transform: translateX(8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
 
     .pp-summary-row {
         padding: 14px 0;
@@ -699,13 +712,6 @@
                                 onclick="submitPenalty('draft')">
                             Save Draft
                         </button>
-
-                        @*<button type="button"
-                                id="escalateBtn"
-                                class="pp-btn pp-warn"
-                                onclick="submitPenalty('escalate')">
-                            Escalate to Review
-                        </button>*@
 
                         <button type="button"
                                 id="nextBtn"
@@ -1072,11 +1078,16 @@
             body.append("conditions", c);
         });
 
+        var nextBtn = document.getElementById("nextBtn");
+        var draftBtn = document.getElementById("draftBtn");
+        var escalateBtn = document.getElementById("escalateBtn");
+        var backBtn = document.getElementById("backBtn");
+
         submitting = true;
-        document.getElementById("nextBtn").disabled = true;
-        document.getElementById("draftBtn").disabled = true;
-        document.getElementById("escalateBtn").disabled = true;
-        document.getElementById("backBtn").disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        if (draftBtn) draftBtn.disabled = true;
+        if (escalateBtn) escalateBtn.disabled = true;
+        if (backBtn) backBtn.disabled = true;
 
         fetch(form.action, {
             method: "POST",
@@ -1109,14 +1120,14 @@
             .catch(function (err) {
                 console.error(err);
                 saveDraftLocally(conditions);
-                showMessage("Server save failed—entry stored locally as a draft so you can retry.", "error");
+                showMessage("Server save failed &mdash; entry stored locally as a draft so you can retry.", "error");
             })
             .finally(function () {
                 submitting = false;
-                document.getElementById("nextBtn").disabled = false;
-                document.getElementById("draftBtn").disabled = false;
-                document.getElementById("escalateBtn").disabled = false;
-                document.getElementById("backBtn").disabled = (currentStep === 1);
+                if (nextBtn) nextBtn.disabled = false;
+                if (draftBtn) draftBtn.disabled = false;
+                if (escalateBtn) escalateBtn.disabled = false;
+                if (backBtn) backBtn.disabled = (currentStep === 1);
             });
     }
 

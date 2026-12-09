@@ -59,6 +59,26 @@ namespace Juvenile_Record_System.Controllers
             return true;
         }
 
+        private void EnsurePenaltyColumnsExist()
+        {
+            db.Database.ExecuteSqlCommand(@"
+                IF COL_LENGTH('dbo.violations', 'penalty_type') IS NULL
+                    ALTER TABLE dbo.violations ADD penalty_type NVARCHAR(100) NULL;
+                IF COL_LENGTH('dbo.violations', 'penalty_duration') IS NULL
+                    ALTER TABLE dbo.violations ADD penalty_duration INT NULL;
+                IF COL_LENGTH('dbo.violations', 'duration_unit') IS NULL
+                    ALTER TABLE dbo.violations ADD duration_unit NVARCHAR(50) NULL;
+                IF COL_LENGTH('dbo.violations', 'conditions') IS NULL
+                    ALTER TABLE dbo.violations ADD conditions NVARCHAR(500) NULL;
+                IF COL_LENGTH('dbo.violations', 'remarks') IS NULL
+                    ALTER TABLE dbo.violations ADD remarks NVARCHAR(MAX) NULL;
+                IF COL_LENGTH('dbo.violations', 'penalty_date') IS NULL
+                    ALTER TABLE dbo.violations ADD penalty_date DATETIME NULL;
+                IF COL_LENGTH('dbo.violations', 'processed_by') IS NULL
+                    ALTER TABLE dbo.violations ADD processed_by INT NULL;
+            ");
+        }
+
         [HttpGet]
         public ActionResult Index(int? juvenileId = null, int? violationId = null)
         {
@@ -137,15 +157,15 @@ namespace Juvenile_Record_System.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Process(
-    int? juvenileId,
-    string recordedViolation,
-    string incident,
-    string penaltyType,
-    int? duration,
-    string durationUnit,
-    string[] conditions,
-    string remarks,
-    string actionType)
+            int? juvenileId,
+            string recordedViolation,
+            string incident,
+            string penaltyType,
+            int? duration,
+            string durationUnit,
+            string[] conditions,
+            string remarks,
+            string actionType)
         {
             if (!CanProcessPenalty())
             {
@@ -178,29 +198,29 @@ namespace Juvenile_Record_System.Controllers
 
             string[] allowedPenalties =
             {
-        "Community Service",
-        "Restitution",
-        "Supervision",
-        "Educational Programs"
-    };
+                "Community Service",
+                "Restitution",
+                "Supervision",
+                "Educational Programs"
+            };
 
             string[] allowedUnits =
             {
-        "Hours",
-        "Days",
-        "Weeks",
-        "Months"
-    };
+                "Hours",
+                "Days",
+                "Weeks",
+                "Months"
+            };
 
             string[] allowedConditions =
             {
-        "Report to assigned officer",
-        "Comply with curfews",
-        "Attend mandatory counseling sessions"
-    };
+                "Report to assigned officer",
+                "Comply with curfews",
+                "Attend mandatory counseling sessions"
+            };
 
-            string resolvedPenaltyType = string.IsNullOrWhiteSpace(penaltyType) ? "Supervision" : penaltyType;
-            string resolvedUnit = string.IsNullOrWhiteSpace(durationUnit) ? "Days" : durationUnit;
+            string resolvedPenaltyType = string.IsNullOrWhiteSpace(penaltyType) ? "Supervision" : penaltyType.Trim();
+            string resolvedUnit = string.IsNullOrWhiteSpace(durationUnit) ? "Days" : durationUnit.Trim();
             int resolvedDuration = duration.HasValue && duration.Value >= 1 ? duration.Value : 1;
 
             if (actionType == "confirm")
@@ -258,6 +278,8 @@ namespace Juvenile_Record_System.Controllers
 
             try
             {
+                EnsurePenaltyColumnsExist();
+
                 string selectedConditions = string.Join(", ", conditions.Distinct());
                 string targetStatus = actionType == "escalate" ? "For Review" : "Reviewed";
                 string fullDescription = $"{recordedViolation.Trim()} - {incident.Trim()}";
@@ -268,12 +290,12 @@ namespace Juvenile_Record_System.Controllers
 
                 int affected = db.Database.ExecuteSqlCommand(
                     @"INSERT INTO dbo.violations
-                (juvenile_id, description, violation_date, penalty_type, penalty_duration, duration_unit, conditions, remarks, penalty_date, processed_by, status)
-              SELECT
-                @juvenile, @description, GETDATE(), @type, @duration, @unit, @conditions, @remarks, GETDATE(), @officer, @status
-              FROM dbo.juveniles j
-              WHERE j.juvenile_id = @juvenile
-                AND j.record_status = 'Active'",
+                        (juvenile_id, description, violation_date, penalty_type, penalty_duration, duration_unit, conditions, remarks, penalty_date, processed_by, status)
+                      SELECT
+                        @juvenile, @description, GETDATE(), @type, @duration, @unit, @conditions, @remarks, GETDATE(), @officer, @status
+                      FROM dbo.juveniles j
+                      WHERE j.juvenile_id = @juvenile
+                        AND j.record_status = 'Active'",
                     new SqlParameter("@juvenile", juvenileId.Value),
                     new SqlParameter("@description", fullDescription),
                     new SqlParameter("@type", resolvedPenaltyType),
@@ -292,6 +314,25 @@ namespace Juvenile_Record_System.Controllers
                         success = false,
                         message = "Selected juvenile is not active or could not be found."
                     });
+                }
+
+                try
+                {
+                    db.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = officerId,
+                        Action = actionType == "escalate"
+                            ? $"Escalated penalty ({resolvedPenaltyType} - {resolvedDuration} {resolvedUnit})"
+                            : $"Confirmed penalty ({resolvedPenaltyType} - {resolvedDuration} {resolvedUnit})",
+                        EntityType = "Juvenile",
+                        EntityId = juvenileId.Value.ToString(),
+                        CreatedAt = DateTime.Now
+                    });
+                    db.SaveChanges();
+                }
+                catch
+                {
+                    // Do not fail penalty confirmation if audit log insert is optional
                 }
 
                 string successMsg = actionType == "escalate"
