@@ -196,6 +196,7 @@
     <Compile Include="Models\Guardian.cs" />
     <Compile Include="Models\Juvenile.cs" />
     <Compile Include="Models\JuvenileContext.cs" />
+    <Compile Include="Models\JuvenileRecordsReviewViewModel.cs" />
     <Compile Include="Models\PendingProfileQueueItem.cs" />
     <Compile Include="Models\ProcessPenaltyViewModel.cs" />
     <Compile Include="Models\Role.cs" />

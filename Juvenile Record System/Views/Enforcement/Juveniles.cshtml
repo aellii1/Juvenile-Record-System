@@ -3,6 +3,7 @@
     var vm = Model ?? new Juvenile_Record_System.Controllers.JuvenileRecordsReviewViewModel();
     var selected = vm.SelectedRecord;
     string activeTab = vm.ActiveTab ?? "historical";
+    string activePeriod = vm.Period ?? "all";
     ViewBag.Title = "Juvenile Records (Review Logs)";
     Layout = "~/Views/Shared/_MainLayout.cshtml";
 }
@@ -58,23 +59,32 @@
         border: 1px solid #cbd5e1;
     }
 
-    /* Use-Case View Switcher Tabs */
-    .jr-tabs {
+    /* Use-Case View Switcher Tabs & Period Filter */
+    .jr-toolbar {
         display: flex;
-        gap: 0.5rem;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
         flex-wrap: wrap;
         margin-bottom: 1.5rem;
         border-bottom: 1px solid #e2e8f0;
         padding-bottom: 0.85rem;
     }
 
-    .jr-tab-btn {
+    .jr-tabs, .jr-period-group {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .jr-tab-btn, .jr-period-btn {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        padding: 0.52rem 1rem;
+        padding: 0.5rem 0.95rem;
         border-radius: 9px;
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 600;
         text-decoration: none !important;
         border: 1px solid #cbd5e1;
@@ -83,12 +93,17 @@
         transition: all 0.15s ease;
     }
 
-        .jr-tab-btn:hover {
+    .jr-period-btn {
+        padding: 0.4rem 0.75rem;
+        font-size: 0.78rem;
+    }
+
+        .jr-tab-btn:hover, .jr-period-btn:hover {
             background: #f8fafc;
             color: #0f172a;
         }
 
-        .jr-tab-btn.active {
+        .jr-tab-btn.active, .jr-period-btn.active {
             background: #2563eb;
             color: #ffffff;
             border-color: #2563eb;
@@ -135,7 +150,7 @@
     .jr-search-form {
         display: flex;
         gap: 0.45rem;
-        margin-bottom: 1rem;
+        margin-bottom: 0.85rem;
     }
 
     .jr-search-input {
@@ -173,6 +188,8 @@
         display: flex;
         flex-direction: column;
         gap: 0.55rem;
+        max-height: 540px;
+        overflow-y: auto;
     }
 
     .jr-record-item {
@@ -328,6 +345,17 @@
         font-size: 0.86rem;
     }
 
+    .jr-error-banner {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
+    }
+
     .jr-footer-note {
         display: flex;
         justify-content: space-between;
@@ -338,6 +366,88 @@
         color: #64748b;
         margin-top: 0.75rem;
     }
+    /* Right-Column Slide Deck */
+    .jr-slide-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .jr-slide-counter {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #475569;
+    }
+
+    .jr-slide-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .jr-slide-btn {
+        padding: 0.36rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+        .jr-slide-btn:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+    .jr-slide-dots {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+        margin: 0 0.25rem;
+    }
+
+    .jr-slide-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        border: none;
+        padding: 0;
+        background: #cbd5e1;
+        cursor: pointer;
+    }
+
+        .jr-slide-dot.active {
+            width: 20px;
+            background: #2563eb;
+        }
+
+    .jr-slide-panel {
+        display: none;
+        animation: jrFadeSlide 0.22s ease;
+    }
+
+        .jr-slide-panel.active {
+            display: block;
+        }
+
+    @@keyframes jrFadeSlide {
+        from {
+            opacity: 0;
+            transform: translateX(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
 </style>
 
 <div class="jr-wrap">
@@ -346,7 +456,7 @@
         <div>
             <div class="jr-breadcrumb">Juvenile Records / @(activeTab == "violations" ? "Violation Logs" : activeTab == "audit" ? "Audit Trails" : "Historical Records")</div>
             <h1 class="jr-title">Juvenile Records (Review Logs)</h1>
-            <p class="jr-subtitle">Inspect historical juvenile profiles, recorded violation history, and system audit trail entries.</p>
+            <p class="jr-subtitle">Inspect logged juvenile profiles, recorded violation history, and system audit trail entries.</p>
         </div>
         <div class="jr-readonly-pill">
             <i class="bi bi-lock-fill"></i>
@@ -354,31 +464,50 @@
         </div>
     </div>
 
-    <!-- Use-Case Navigation Pills -->
-    <div class="jr-tabs">
-        <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "historical" })"
-           class="jr-tab-btn @(activeTab == "historical" ? "active" : "")">
-            <i class="bi bi-folder2-open"></i> View Historical Juvenile Records
-        </a>
-        <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "violations" })"
-           class="jr-tab-btn @(activeTab == "violations" ? "active" : "")">
-            <i class="bi bi-exclamation-circle"></i> View Violation Logs
-        </a>
-        <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "audit" })"
-           class="jr-tab-btn @(activeTab == "audit" ? "active" : "")">
-            <i class="bi bi-clock-history"></i> View Audit Trails
-        </a>
+    @if (!string.IsNullOrWhiteSpace(vm.DbError))
+    {
+        <div class="jr-error-banner" role="alert">@vm.DbError</div>
+    }
+
+    <!-- Use-Case Navigation Pills & Period Filter -->
+    <div class="jr-toolbar">
+        <div class="jr-tabs">
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "historical", period = activePeriod })"
+               class="jr-tab-btn @(activeTab == "historical" ? "active" : "")">
+                <i class="bi bi-folder2-open"></i> View Historical Juvenile Records
+            </a>
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "violations", period = activePeriod })"
+               class="jr-tab-btn @(activeTab == "violations" ? "active" : "")">
+                <i class="bi bi-exclamation-circle"></i> View Violation Logs
+            </a>
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = "audit", period = activePeriod })"
+               class="jr-tab-btn @(activeTab == "audit" ? "active" : "")">
+                <i class="bi bi-clock-history"></i> View Audit Trails
+            </a>
+        </div>
+
+        <div class="jr-period-group" aria-label="Filter by time period">
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = activeTab, period = "all" })"
+               class="jr-period-btn @(activePeriod == "all" ? "active" : "")">All</a>
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = activeTab, period = "week" })"
+               class="jr-period-btn @(activePeriod == "week" ? "active" : "")">Week</a>
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = activeTab, period = "month" })"
+               class="jr-period-btn @(activePeriod == "month" ? "active" : "")">Month</a>
+            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected?.RecordCode, tab = activeTab, period = "year" })"
+               class="jr-period-btn @(activePeriod == "year" ? "active" : "")">Year</a>
+        </div>
     </div>
 
     <div class="jr-grid">
         <!-- LEFT COLUMN: Search & Juvenile Record Selector -->
         <div>
             <div class="jr-card">
-                <h2 class="jr-card-title">Search juvenile records</h2>
-                <p class="jr-card-desc">Search by record ID (e.g., JR-001) or juvenile name.</p>
+                <h2 class="jr-card-title">Search Juvenile Records (@(vm.Records?.Count ?? 0))</h2>
+                <p class="jr-card-desc">Search by record ID (e.g., J-00001) or juvenile name.</p>
 
                 <form method="get" action="@Url.Action("Index", "Juveniles")" class="jr-search-form">
                     <input type="hidden" name="tab" value="@activeTab" />
+                    <input type="hidden" name="period" value="@activePeriod" />
                     <input type="text"
                            name="search"
                            value="@vm.SearchQuery"
@@ -387,24 +516,23 @@
                     <button type="submit" class="jr-search-btn">Search</button>
                 </form>
 
-                @if (!string.IsNullOrWhiteSpace(vm.SearchQuery))
+                @if (!string.IsNullOrWhiteSpace(vm.SearchQuery) || activePeriod != "all")
                 {
                     <div style="margin-bottom: 0.85rem; font-size: 0.78rem;">
-                        <a href="@Url.Action("Index", "Juveniles", new { tab = activeTab })" style="color: #2563eb; text-decoration: none; font-weight: 600;">
-                            &times; Clear search filter
+                        <a href="@Url.Action("Index", "Juveniles", new { tab = activeTab, period = "all" })" style="color: #2563eb; text-decoration: none; font-weight: 600;">
+                            &times; Reset search &amp; period filter
                         </a>
                     </div>
                 }
 
                 @if (vm.Records == null || !vm.Records.Any())
                 {
-                    <!-- Alternative Flow: Record Not Found -->
                     <div class="jr-empty-state">
                         <div style="font-size: 1.35rem; color: #b91c1c; margin-bottom: 0.35rem;">
                             <i class="bi bi-search"></i>
                         </div>
                         <strong style="color: #0f172a; display: block; margin-bottom: 0.2rem;">Record Not Found</strong>
-                        <span>No matching juvenile record exists for "<strong>@vm.SearchQuery</strong>".</span>
+                        <span>No matching juvenile record exists for the current filter.</span>
                     </div>
                 }
                 else
@@ -413,7 +541,7 @@
                         @foreach (var rec in vm.Records)
                         {
                             bool isSelected = selected != null && rec.RecordCode == selected.RecordCode;
-                            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = rec.RecordCode, tab = activeTab })"
+                            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = rec.RecordCode, tab = activeTab, period = activePeriod })"
                                class="jr-record-item @(isSelected ? "selected" : "")">
                                 <div>
                                     <span class="jr-rec-code">@rec.RecordCode</span>
@@ -427,7 +555,7 @@
             </div>
         </div>
 
-        <!-- RIGHT COLUMN: Selected Record Details, Violation Logs, and Audit Trail -->
+        <!-- RIGHT COLUMN: Sliding Panels for Details, Violation Logs, and Audit Trail -->
         <div>
             @if (selected == null)
             {
@@ -440,133 +568,208 @@
             }
             else
             {
-                <!-- 1. Historical Juvenile Details Card -->
-                <div class="jr-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-                        <div>
-                            <h2 class="jr-card-title">Selected juvenile — historical details</h2>
-                            <p class="jr-card-desc" style="margin-bottom: 0;">Read-only profile snapshot retrieved from system records.</p>
+                <div class="jr-slide-toolbar">
+                    <span class="jr-slide-counter" id="jrSlideCounter">Slide 1 of 3 &bull; Historical Details</span>
+                    <div class="jr-slide-controls">
+                        <button type="button" class="jr-slide-btn" onclick="jrPrevSlide()">&larr; Prev</button>
+                        <div class="jr-slide-dots" role="tablist" aria-label="Right panel slides">
+                            <button type="button" class="jr-slide-dot active" data-slide-index="0" aria-label="Historical Details" onclick="jrGoToSlide(0)"></button>
+                            <button type="button" class="jr-slide-dot" data-slide-index="1" aria-label="Violation History" onclick="jrGoToSlide(1)"></button>
+                            <button type="button" class="jr-slide-dot" data-slide-index="2" aria-label="Audit Trail" onclick="jrGoToSlide(2)"></button>
                         </div>
-                        <span class="jr-readonly-pill" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;">
-                            Selected juvenile: @selected.RecordCode
-                        </span>
-                    </div>
-
-                    <div class="jr-detail-grid">
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Record ID</div>
-                            <div class="jr-detail-val">@selected.RecordCode</div>
-                        </div>
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Record Status</div>
-                            <div class="jr-detail-val" style="color: #15803d;">@selected.RecordStatus</div>
-                        </div>
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Full Legal Name</div>
-                            <div class="jr-detail-val">@selected.FullName</div>
-                        </div>
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Date of Birth</div>
-                            <div class="jr-detail-val">@selected.Birthday</div>
-                        </div>
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Parent / Legal Guardian</div>
-                            <div class="jr-detail-val">@selected.GuardianName</div>
-                        </div>
-                        <div class="jr-detail-box">
-                            <div class="jr-detail-label">Registration</div>
-                            <div class="jr-detail-val">@selected.RegistrationSummary</div>
-                        </div>
-                        <div class="jr-detail-box" style="grid-column: 1 / -1;">
-                            <div class="jr-detail-label">Registered Residential Address</div>
-                            <div class="jr-detail-val">@selected.ResidentialAddress</div>
-                        </div>
-                    </div>
-
-                    <div class="jr-footer-note">
-                        <span><strong>Record access:</strong> READ ONLY (Modifications disabled for Review Officer)</span>
-                        <span>
-                            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected.RecordCode, tab = "violations" })" style="color: #2563eb; text-decoration: none; font-weight: 600;">View linked logs</a>
-                            &nbsp;&bull;&nbsp;
-                            <a href="@Url.Action("Index", "Juveniles", new { search = vm.SearchQuery, selectedId = selected.RecordCode, tab = "audit" })" style="color: #2563eb; text-decoration: none; font-weight: 600;">View activity history</a>
-                        </span>
+                        <button type="button" class="jr-slide-btn" onclick="jrNextSlide()">Next &rarr;</button>
                     </div>
                 </div>
 
-                <!-- 2. Violation History Card -->
-                <div class="jr-card" style="@(activeTab == "violations" ? "border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);" : "")">
-                    <h2 class="jr-card-title">Violation History</h2>
-                    <p class="jr-card-desc">Recorded incidents and violation statuses linked to @selected.RecordCode.</p>
-
-                    @if (selected.ViolationLogs == null || !selected.ViolationLogs.Any())
-                    {
-                        <!-- Alternative Flow: No Logs Found -->
-                        <div class="jr-empty-state">
-                            <strong style="color: #0f172a; display: block; margin-bottom: 0.2rem;">No Logs Found</strong>
-                            <span>No violation logs are recorded for @selected.RecordCode.</span>
+                <!-- Slide 0: Historical Juvenile Details Card -->
+                <div class="jr-slide-panel @(activeTab == "historical" ? "active" : "")" data-slide-tab="historical">
+                    <div class="jr-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                            <div>
+                                <h2 class="jr-card-title">Selected Juvenile - Historical Details</h2>
+                                <p class="jr-card-desc" style="margin-bottom: 0;">Read-only profile snapshot retrieved from system records.</p>
+                            </div>
+                            <span class="jr-readonly-pill" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;">
+                                Selected juvenile: @selected.RecordCode
+                            </span>
                         </div>
-                    }
-                    else
-                    {
-                        <table class="jr-table">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Violation</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var log in selected.ViolationLogs)
-                                {
+
+                        <div class="jr-detail-grid">
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Record ID</div>
+                                <div class="jr-detail-val">@selected.RecordCode</div>
+                            </div>
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Record Status</div>
+                                <div class="jr-detail-val" style="color: #15803d;">@selected.RecordStatus</div>
+                            </div>
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Full Legal Name</div>
+                                <div class="jr-detail-val">@selected.FullName</div>
+                            </div>
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Date of Birth</div>
+                                <div class="jr-detail-val">@selected.Birthday</div>
+                            </div>
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Parent / Legal Guardian</div>
+                                <div class="jr-detail-val">@selected.GuardianName</div>
+                            </div>
+                            <div class="jr-detail-box">
+                                <div class="jr-detail-label">Registration</div>
+                                <div class="jr-detail-val">@selected.RegistrationSummary</div>
+                            </div>
+                            <div class="jr-detail-box" style="grid-column: 1 / -1;">
+                                <div class="jr-detail-label">Registered Residential Address</div>
+                                <div class="jr-detail-val">@selected.ResidentialAddress</div>
+                            </div>
+                        </div>
+
+                        <div class="jr-footer-note">
+                            <span><strong>Record access:</strong> READ ONLY (Modifications disabled for Review Officer)</span>
+                            <span>
+                                <button type="button" onclick="jrGoToSlide(1)" style="background:none;border:none;padding:0;color:#2563eb;font-weight:600;cursor:pointer;">View linked logs</button>
+                                &nbsp;&bull;&nbsp;
+                                <button type="button" onclick="jrGoToSlide(2)" style="background:none;border:none;padding:0;color:#2563eb;font-weight:600;cursor:pointer;">View activity history</button>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 1: Violation History Card -->
+                <div class="jr-slide-panel @(activeTab == "violations" ? "active" : "")" data-slide-tab="violations">
+                    <div class="jr-card" style="border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);">
+                        <h2 class="jr-card-title">Violation History</h2>
+                        <p class="jr-card-desc">Recorded incidents and violation statuses linked to @selected.RecordCode.</p>
+
+                        @if (selected.ViolationLogs == null || !selected.ViolationLogs.Any())
+                        {
+                            <div class="jr-empty-state">
+                                <strong style="color: #0f172a; display: block; margin-bottom: 0.2rem;">No Logs Found</strong>
+                                <span>No violation logs are recorded for @selected.RecordCode.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <table class="jr-table">
+                                <thead>
                                     <tr>
-                                        <td style="font-weight: 600; white-space: nowrap;">@log.Date</td>
-                                        <td>@log.Violation</td>
-                                        <td>
-                                            <span class="@(log.Status == "Reviewed" ? "jr-pill-reviewed" : "jr-pill-closed")">
-                                                @log.Status
-                                            </span>
-                                        </td>
+                                        <th>Date</th>
+                                        <th>Violation</th>
+                                        <th>Status</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
-                    }
+                                </thead>
+                                <tbody>
+                                    @foreach (var log in selected.ViolationLogs)
+                                    {
+                                        <tr>
+                                            <td style="font-weight: 600; white-space: nowrap;">@log.Date</td>
+                                            <td>@log.Violation</td>
+                                            <td>
+                                                <span class="@(log.Status == "Reviewed" ? "jr-pill-reviewed" : "jr-pill-closed")">
+                                                    @log.Status
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
                 </div>
 
-                <!-- 3. Audit Trail Card -->
-                <div class="jr-card" style="@(activeTab == "audit" ? "border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);" : "")">
-                    <h2 class="jr-card-title">Audit Trail</h2>
-                    <p class="jr-card-desc">Chronological system access and review activity for @selected.RecordCode.</p>
+                <!-- Slide 2: Audit Trail Card -->
+                <div class="jr-slide-panel @(activeTab == "audit" ? "active" : "")" data-slide-tab="audit">
+                    <div class="jr-card" style="border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);">
+                        <h2 class="jr-card-title">Audit Trail</h2>
+                        <p class="jr-card-desc">Chronological system access and review activity for @selected.RecordCode.</p>
 
-                    @if (selected.AuditTrails == null || !selected.AuditTrails.Any())
-                    {
-                        <!-- Alternative Flow: No Logs Found -->
-                        <div class="jr-empty-state">
-                            <strong style="color: #0f172a; display: block; margin-bottom: 0.2rem;">No Logs Found</strong>
-                            <span>No audit trail entries are available for @selected.RecordCode.</span>
-                        </div>
-                    }
-                    else
-                    {
-                        <ul class="jr-audit-list">
-                            @foreach (var entry in selected.AuditTrails)
-                            {
-                                <li class="jr-audit-item">
-                                    <div>
-                                        <span style="font-weight: 700; color: #0f172a;">@entry.Timestamp</span>
-                                        <span style="margin: 0 0.45rem; color: #cbd5e1;">|</span>
-                                        <span style="font-weight: 600; color: #1e293b;">@entry.Action</span>
-                                    </div>
-                                    <span style="font-size: 0.78rem; font-weight: 600; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; padding: 0.18rem 0.6rem; border-radius: 6px;">
-                                        @entry.Actor
-                                    </span>
-                                </li>
-                            }
-                        </ul>
-                    }
+                        @if (selected.AuditTrails == null || !selected.AuditTrails.Any())
+                        {
+                            <div class="jr-empty-state">
+                                <strong style="color: #0f172a; display: block; margin-bottom: 0.2rem;">No Logs Found</strong>
+                                <span>No audit trail entries are available for @selected.RecordCode.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <ul class="jr-audit-list">
+                                @foreach (var entry in selected.AuditTrails)
+                                {
+                                    <li class="jr-audit-item">
+                                        <div>
+                                            <span style="font-weight: 700; color: #0f172a;">@entry.Timestamp</span>
+                                            <span style="margin: 0 0.45rem; color: #cbd5e1;">|</span>
+                                            <span style="font-weight: 600; color: #1e293b;">@entry.Action</span>
+                                        </div>
+                                        <span style="font-size: 0.78rem; font-weight: 600; color: #475569; background: #ffffff; border: 1px solid #cbd5e1; padding: 0.18rem 0.6rem; border-radius: 6px;">
+                                            @entry.Actor
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
                 </div>
             }
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        var panels = Array.prototype.slice.call(document.querySelectorAll(".jr-slide-panel"));
+        if (!panels.length) return;
+
+        var dots = Array.prototype.slice.call(document.querySelectorAll(".jr-slide-dot"));
+        var tabs = Array.prototype.slice.call(document.querySelectorAll(".jr-tabs .jr-tab-btn"));
+        var counterEl = document.getElementById("jrSlideCounter");
+        var labels = ["Historical Details", "Violation History", "Audit Trail"];
+        var tabKeys = ["historical", "violations", "audit"];
+
+        var currentIndex = panels.findIndex(function (p) { return p.classList.contains("active"); });
+        if (currentIndex < 0) currentIndex = 0;
+
+        function renderSlide(idx) {
+            currentIndex = ((idx % panels.length) + panels.length) % panels.length;
+
+            panels.forEach(function (panel, i) {
+                panel.classList.toggle("active", i === currentIndex);
+            });
+
+            dots.forEach(function (dot, i) {
+                dot.classList.toggle("active", i === currentIndex);
+            });
+
+            tabs.forEach(function (tab, i) {
+                tab.classList.toggle("active", i === currentIndex);
+            });
+
+            if (counterEl) {
+                counterEl.innerHTML = "Slide " + (currentIndex + 1) + " of " + panels.length + " &bull; " + labels[currentIndex];
+            }
+
+            // Keep query string tab in sync without reloading
+            if (window.history && window.history.replaceState) {
+                var url = new URL(window.location.href);
+                url.searchParams.set("tab", tabKeys[currentIndex]);
+                window.history.replaceState({}, "", url.toString());
+            }
+        }
+
+        window.jrGoToSlide = renderSlide;
+        window.jrNextSlide = function () { renderSlide(currentIndex + 1); };
+        window.jrPrevSlide = function () { renderSlide(currentIndex - 1); };
+
+        // Intercept top tabs so they slide immediately on the right side
+        tabs.forEach(function (tab, i) {
+            tab.addEventListener("click", function (e) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                renderSlide(i);
+            });
+        });
+
+        renderSlide(currentIndex);
+    })();
+</script>

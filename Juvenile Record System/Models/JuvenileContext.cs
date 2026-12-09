@@ -4,8 +4,9 @@ namespace Juvenile_Record_System.Models
 {
     public class JuvenileContext : DbContext
     {
-        public JuvenileContext() : base("name=JuvenileContext")
+        public JuvenileContext() : base("name=JuvenileContext") 
         {
+            Database.SetInitializer<JuvenileContext>(null);
         }
 
         public DbSet<Juvenile> Juveniles { get; set; }
