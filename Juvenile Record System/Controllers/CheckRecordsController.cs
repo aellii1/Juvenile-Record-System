@@ -10,4 +10,5 @@ namespace Juvenile_Record_System.Controllers
         {
             return View("~/Views/Enforcement/CheckRecords.cshtml");
         }
-    
+    }
+}

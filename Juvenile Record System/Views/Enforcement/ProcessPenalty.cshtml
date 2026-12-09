@@ -1,4 +1,3 @@
-
 @{
     Layout = "~/Views/Shared/_MainLayout.cshtml";
     ViewBag.Title = "Process Penalty";
@@ -32,8 +31,6 @@
         color: #64748b;
         margin-bottom: 24px;
     }
-
-
 
     .pp-steps {
         display: flex;
@@ -90,8 +87,6 @@
         margin: 0 20px;
     }
 
-
-
     .pp-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 250px;
@@ -137,8 +132,6 @@
         padding-bottom: 12px;
         margin-bottom: 20px;
     }
-
-
 
     .pp-field {
         margin-bottom: 20px;
@@ -215,8 +208,6 @@
             accent-color: #2563eb;
         }
 
-
-
     .pp-footer {
         display: flex;
         justify-content: space-between;
@@ -277,8 +268,6 @@
         opacity: .5;
         cursor: not-allowed;
     }
-
-
 
     .pp-info {
         padding: 20px;
@@ -361,6 +350,17 @@
         border: 1px solid #bfdbfe;
     }
 
+    .pp-error {
+        display: block;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        background: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
     @@media (max-width: 1000px) {
         .pp-grid {
             grid-template-columns: 1fr;
@@ -399,8 +399,6 @@
         Review offense details and prepare penalty terms.
     </p>
 
-
-
     <div class="pp-steps">
 
         <div class="pp-step active" id="step1">
@@ -423,6 +421,11 @@
         </div>
 
     </div>
+
+    @if (ViewBag.DbError != null)
+    {
+        <div class="pp-error" role="alert">@ViewBag.DbError</div>
+    }
 
     <div class="pp-message" id="ppMessage"
          role="status"></div>
@@ -447,8 +450,6 @@
 
                 <div class="pp-body">
 
-
-
                     <div class="pp-panel active" id="panel1">
 
                         <div class="pp-section">
@@ -464,26 +465,30 @@
                                     onchange="loadViolations()">
 
                                 <option value="">Select juvenile</option>
-                                <option value="demo1">Juan Dela Cruz (Demo)</option>
-                                <option value="demo2">Mark Santos (Demo)</option>
-                                <option value="demo3">Carlo Reyes (Demo)</option>
+                                @if (ViewBag.Juveniles != null)
+                                {
+                                    foreach (var juvenile in ViewBag.Juveniles)
+                                    {
+                                        <option value="@juvenile.JuvenileId">@juvenile.FullName</option>
+                                    }
+                                }
 
                             </select>
                         </div>
+
                         <div class="pp-field">
                             <label for="violationId">Recorded Violation <span class="pp-required">*</span></label>
                             <select id="violationId" name="violationId" class="pp-input" required onchange="displayIncident()">
                                 <option value="">Select juvenile first</option>
                             </select>
                         </div>
+
                         <div class="pp-field">
                             <label for="incident">Incident</label>
                             <textarea id="incident" class="pp-input" readonly></textarea>
                         </div>
 
                     </div>
-
-
 
                     <div class="pp-panel" id="panel2">
 
@@ -594,8 +599,6 @@
 
                     </div>
 
-
-
                     <div class="pp-panel" id="panel3">
 
                         <div class="pp-section">
@@ -613,8 +616,6 @@
                     </div>
 
                 </div>
-
-
 
                 <div class="pp-footer">
 
@@ -655,8 +656,6 @@
             </form>
 
         </div>
-
-
 
         <div>
 
@@ -732,285 +731,311 @@
 
 </div>
 
-<script>var currentStep = 1;
-        var submitting = false;
-        var loading = false;
-        var requestNumber = 0;
+<script>
+    var currentStep = 1;
+    var submitting = false;
+    var loading = false;
+    var requestNumber = 0;
 
-        function loadViolations() {
-    var juvenile = document.getElementById("juvenileId").value;
-    var select = document.getElementById("violationId");
-    var incident = document.getElementById("incident");
+    function loadViolations() {
+        var juvenileId = document.getElementById("juvenileId").value;
+        var select = document.getElementById("violationId");
+        var incident = document.getElementById("incident");
 
-    var records = {
-        demo1: {
-            title: "Curfew Violation",
-            description: "Sample incident involving curfew hours."
-        },
-        demo2: {
-            title: "Vandalism",
-            description: "Sample incident involving public property."
-        },
-        demo3: {
-            title: "Littering",
-            description: "Sample incident involving improper waste disposal."
-        }
-    };
+        select.innerHTML = "";
+        incident.value = "";
+        hideMessage();
 
-    select.innerHTML = "";
-    incident.value = "";
-    hideMessage();
+        select.add(new Option("Select recorded violation", ""));
 
-    select.add(new Option("Select recorded violation", ""));
-
-    if (records[juvenile]) {
-        var record = records[juvenile];
-        var option = new Option(record.title, juvenile + "-violation");
-
-        option.dataset.description = record.description;
-
-        select.add(option);
-        select.selectedIndex = 1;
-        incident.value = record.description;
-    }
-}
-
-        function displayIncident() {
-            var select = document.getElementById("violationId");
-            document.getElementById("incident").value = select.options[select.selectedIndex].dataset.description || "";
+        if (!juvenileId) {
+            return;
         }
 
-        function selectedText(id) {
-            var select = document.getElementById(id);
-            return select.options[select.selectedIndex].text;
-        }
+        loading = true;
+        var currentRequest = ++requestNumber;
+        var url = '@Url.Action("GetViolations", "ProcessPenalty")' +
+            '?juvenileId=' + encodeURIComponent(juvenileId);
 
-        function getValue(id) {
-            return document.getElementById(id).value;
-        }
+        fetch(url, { cache: "no-store" })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status);
+                }
+                return response.json();
+            })
+            .then(function (violations) {
+                if (currentRequest !== requestNumber) return;
 
-        function showMessage(message) {
-            var box = document.getElementById("ppMessage");
-            box.textContent = message;
-            box.style.display = "block";
-        }
-
-        function hideMessage() {
-            document.getElementById("ppMessage")
-                .style.display = "none";
-        }
-
-        function showStep(step) {
-
-            currentStep = step;
-            hideMessage();
-
-            for (var i = 1; i <= 3; i++) {
-
-                var panel = document.getElementById("panel" + i);
-                var indicator = document.getElementById("step" + i);
-
-                panel.classList.remove("active");
-                indicator.classList.remove("active");
-                indicator.classList.remove("completed");
-
-                if (i === step) {
-                    panel.classList.add("active");
-                    indicator.classList.add("active");
+                if (!Array.isArray(violations) || violations.length === 0) {
+                    select.add(new Option("No unreviewed violations found", ""));
+                    return;
                 }
 
-                if (i < step) {
-                    indicator.classList.add("completed");
+                violations.forEach(function (v) {
+                    var label = (v.violationDate ? v.violationDate + " - " : "") + v.description;
+                    var option = new Option(label, v.violationId);
+                    option.dataset.description = v.description || "";
+                    select.add(option);
+                });
+
+                select.selectedIndex = 1;
+                displayIncident();
+            })
+            .catch(function (err) {
+                if (currentRequest !== requestNumber) return;
+                console.error(err);
+                showMessage("Unable to load violations from the database.");
+            })
+            .finally(function () {
+                if (currentRequest === requestNumber) {
+                    loading = false;
                 }
-            }
-
-            var titles = [
-                "Offense Details",
-                "Process Penalty Form",
-                "Confirm Penalty"
-            ];
-
-            var descriptions = [
-                "Provide information about the recorded offense.",
-                "Specify the penalty type, duration and conditions.",
-                "Review all information before confirming."
-            ];
-
-            document.getElementById("formTitle")
-                .textContent = titles[step - 1];
-
-            document.getElementById("formDescription")
-                .textContent = descriptions[step - 1];
-
-            document.getElementById("backBtn")
-                .disabled = step === 1;
-
-            document.getElementById("nextBtn")
-                .textContent = step === 3
-                    ? "Confirm Penalty"
-                    : "Next Step \u2192";
-
-            if (step === 3) {
-                generateSummary();
-            }
-        }
-
-        function validateStep() {
-
-            var panel = document.getElementById(
-                "panel" + currentStep
-            );
-
-            var fields = panel.querySelectorAll(
-                "input[required], textarea[required], select[required]"
-            );
-
-            for (var i = 0; i < fields.length; i++) {
-
-                if (!fields[i].value.trim()) {
-                    fields[i].focus();
-                    showMessage("Please complete all required fields.");
-                    return false;
-                }
-
-                if (!fields[i].checkValidity()) {
-                    fields[i].reportValidity();
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        function nextStep() {
-
-            if (submitting || loading || !validateStep()) {
-                return;
-            }
-
-            if (currentStep < 3) {
-                showStep(currentStep + 1);
-            } else {
-                submitPenalty("confirm");
-            }
-        }
-
-        function previousStep() {
-
-            if (!submitting && currentStep > 1) {
-                showStep(currentStep - 1);
-            }
-        }
-
-        function getConditions() {
-
-            var selected = document.querySelectorAll(
-                '#penaltyForm input[name="conditions"]:checked'
-            );
-
-            var result = [];
-
-            for (var i = 0; i < selected.length; i++) {
-                result.push(selected[i].value);
-            }
-
-            return result;
-        }
-
-        function generateSummary() {
-
-            var rows = [
-                ["Juvenile", selectedText("juvenileId")],
-                ["Incident", getValue("incident")],
-                ["Rule Violation", selectedText("violationId")],
-                ["Penalty Type", getValue("penaltyType")],
-                ["Duration", getValue("duration") + " " +
-                             getValue("durationUnit")],
-                ["Conditions", getConditions().join(", ") || "None"],
-                ["Remarks", getValue("remarks") || "None"]
-            ];
-
-            var summary = document.getElementById("penaltySummary");
-
-            summary.textContent = "";
-
-            for (var i = 0; i < rows.length; i++) {
-
-                var row = document.createElement("div");
-                row.className = "pp-summary-row";
-
-                var label = document.createElement("strong");
-                label.textContent = rows[i][0];
-
-                var value = document.createElement("span");
-                value.textContent = rows[i][1];
-
-                row.appendChild(label);
-                row.appendChild(value);
-                summary.appendChild(row);
-            }
-        }
-
-function submitPenalty(actionType) {
-
-    if (submitting) {
-        return;
+            });
     }
 
-    var form = document.getElementById("penaltyForm");
-
-    if (actionType === "draft") {
-        showMessage("Demo only: Draft preview completed.");
-        return;
+    function displayIncident() {
+        var select = document.getElementById("violationId");
+        var selectedOption = select.options[select.selectedIndex];
+        document.getElementById("incident").value =
+            (selectedOption && selectedOption.dataset.description) ? selectedOption.dataset.description : "";
     }
 
-    if (actionType !== "confirm") {
-        return;
+    function selectedText(id) {
+        var select = document.getElementById(id);
+        if (!select || select.selectedIndex < 0) return "";
+        return select.options[select.selectedIndex].text;
     }
 
-    submitting = true;
+    function getValue(id) {
+        var el = document.getElementById(id);
+        return el ? el.value : "";
+    }
 
-    document.getElementById("nextBtn").disabled = true;
-    document.getElementById("draftBtn").disabled = true;
-    document.getElementById("backBtn").disabled = true;
+    function showMessage(message) {
+        var box = document.getElementById("ppMessage");
+        box.textContent = message;
+        box.style.display = "block";
+    }
 
-    setTimeout(function () {
+    function hideMessage() {
+        var box = document.getElementById("ppMessage");
+        box.textContent = "";
+        box.style.display = "none";
+    }
 
-        form.reset();
+    function showStep(step) {
+        currentStep = step;
+        hideMessage();
 
-        loadViolations();
+        for (var i = 1; i <= 3; i++) {
+            var panel = document.getElementById("panel" + i);
+            var indicator = document.getElementById("step" + i);
 
-        document.getElementById("penaltySummary").textContent = "";
+            panel.classList.remove("active");
+            indicator.classList.remove("active");
+            indicator.classList.remove("completed");
 
-        showStep(1);
+            if (i === step) {
+                panel.classList.add("active");
+                indicator.classList.add("active");
+            } else if (i < step) {
+                indicator.classList.add("completed");
+            }
+        }
 
-        showMessage("Penalty confirmed successfully! (Demo only)");
+        var titles = [
+            "Offense Details",
+            "Process Penalty Form",
+            "Confirm Penalty"
+        ];
 
-        submitting = false;
+        var descriptions = [
+            "Provide information about the recorded offense.",
+            "Specify the penalty type, duration and conditions.",
+            "Review all information before confirming."
+        ];
 
-        document.getElementById("nextBtn").disabled = false;
+        document.getElementById("formTitle").textContent = titles[step - 1];
+        document.getElementById("formDescription").textContent = descriptions[step - 1];
+        document.getElementById("backBtn").disabled = (step === 1);
+        document.getElementById("nextBtn").textContent = (step === 3) ? "Confirm Penalty" : "Next Step \u2192";
+
+        if (step === 3) {
+            generateSummary();
+        }
+    }
+
+    function validateStep() {
+        var panel = document.getElementById("panel" + currentStep);
+        var fields = panel.querySelectorAll(
+            "input[required], textarea[required], select[required]"
+        );
+
+        for (var i = 0; i < fields.length; i++) {
+            if (!fields[i].value.trim()) {
+                fields[i].focus();
+                showMessage("Please complete all required fields.");
+                return false;
+            }
+
+            if (!fields[i].checkValidity()) {
+                fields[i].reportValidity();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    function nextStep() {
+        if (submitting || loading || !validateStep()) {
+            return;
+        }
+
+        if (currentStep < 3) {
+            showStep(currentStep + 1);
+        } else {
+            submitPenalty("confirm");
+        }
+    }
+
+    function previousStep() {
+        if (!submitting && currentStep > 1) {
+            showStep(currentStep - 1);
+        }
+    }
+
+    function getConditions() {
+        var selected = document.querySelectorAll(
+            '#penaltyForm input[name="conditions"]:checked'
+        );
+
+        var result = [];
+        for (var i = 0; i < selected.length; i++) {
+            result.push(selected[i].value);
+        }
+
+        return result;
+    }
+
+    function generateSummary() {
+        var rows = [
+            ["Juvenile", selectedText("juvenileId")],
+            ["Incident", getValue("incident")],
+            ["Rule Violation", selectedText("violationId")],
+            ["Penalty Type", getValue("penaltyType")],
+            ["Duration", getValue("duration") + " " + getValue("durationUnit")],
+            ["Conditions", getConditions().join(", ") || "None"],
+            ["Remarks", getValue("remarks") || "None"]
+        ];
+
+        var summary = document.getElementById("penaltySummary");
+        summary.textContent = "";
+
+        for (var i = 0; i < rows.length; i++) {
+            var row = document.createElement("div");
+            row.className = "pp-summary-row";
+
+            var label = document.createElement("strong");
+            label.textContent = rows[i][0];
+
+            var value = document.createElement("span");
+            value.textContent = rows[i][1];
+
+            row.appendChild(label);
+            row.appendChild(value);
+            summary.appendChild(row);
+        }
+    }
+
+    function submitPenalty(actionType) {
+        if (submitting) {
+            return;
+        }
+
+        if (actionType === "draft") {
+            showMessage("Draft saving is not yet available.");
+            return;
+        }
+
+        if (actionType !== "confirm") {
+            return;
+        }
+
+        var form = document.getElementById("penaltyForm");
+        var tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
+        var conditions = getConditions();
+
+        var body = new URLSearchParams();
+        if (tokenInput) {
+            body.append("__RequestVerificationToken", tokenInput.value);
+        }
+        body.append("juvenileId", getValue("juvenileId"));
+        body.append("violationId", getValue("violationId"));
+        body.append("penaltyType", getValue("penaltyType"));
+        body.append("duration", getValue("duration"));
+        body.append("durationUnit", getValue("durationUnit"));
+        body.append("remarks", getValue("remarks"));
+        body.append("actionType", actionType);
+
+        conditions.forEach(function (c) {
+            body.append("conditions", c);
+        });
+
+        submitting = true;
+        document.getElementById("nextBtn").disabled = true;
         document.getElementById("draftBtn").disabled = true;
         document.getElementById("backBtn").disabled = true;
 
-    }, 500);
-}
+        fetch(form.action, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+            },
+            body: body.toString()
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status);
+                }
+                return response.json();
+            })
+            .then(function (result) {
+                showMessage(result.message || "Processed.");
+                if (result.success) {
+                    var selectedJuvenile = getValue("juvenileId");
+                    form.reset();
+                    document.getElementById("juvenileId").value = selectedJuvenile;
+                    document.getElementById("penaltySummary").textContent = "";
+                    showStep(1);
+                    loadViolations();
+                }
+            })
+            .catch(function (err) {
+                console.error(err);
+                showMessage("Unable to save penalty. Please try again.");
+            })
+            .finally(function () {
+                submitting = false;
+                document.getElementById("nextBtn").disabled = false;
+                document.getElementById("draftBtn").disabled = true;
+                document.getElementById("backBtn").disabled = (currentStep === 1);
+            });
+    }
 
-        function cancelPenalty() {
+    function cancelPenalty() {
+        if (submitting) {
+            return;
+        }
 
-            if (submitting) {
-                return;
-            }
-
-            if (confirm("Discard the current penalty form?")) {
-
-                document.getElementById("penaltyForm").reset();
-                loadViolations();
-
-                document.getElementById("penaltySummary")
-                    .textContent = "";
-
-                showStep(1);
-
-                showMessage("The form has been cleared.");
-            }
-        }</script>
+        if (confirm("Discard the current penalty form?")) {
+            document.getElementById("penaltyForm").reset();
+            document.getElementById("violationId").innerHTML = '<option value="">Select juvenile first</option>';
+            document.getElementById("incident").value = "";
+            document.getElementById("penaltySummary").textContent = "";
+            showStep(1);
+            showMessage("The form has been cleared.");
+        }
+    }
+</script>

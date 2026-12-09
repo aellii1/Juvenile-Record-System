@@ -1,4 +1,3 @@
-
 using Juvenile_Record_System.Helpers;
 using Juvenile_Record_System.Models;
 using System;
@@ -44,19 +43,32 @@ namespace Juvenile_Record_System.Controllers
 
             try
             {
-                ViewBag.Juveniles = db.Juveniles
+                var rawJuveniles = db.Juveniles
                     .Where(j => j.RecordStatus == "Active")
                     .OrderBy(j => j.FullName)
+                    .Select(j => new
+                    {
+                        JuvenileId = j.JuvenileId,
+                        FullName = j.FullName
+                    })
                     .ToList();
+
+                ViewBag.Juveniles = rawJuveniles
+                    .Select(j => new Juvenile
+                    {
+                        JuvenileId = j.JuvenileId,
+                        FullName = j.FullName
+                    })
+                    .ToList();
+
+                ViewBag.DbError = null;
             }
-            catch
+            catch (Exception ex)
             {
-                // Fallback demo list when LocalDB Juveniles table/RecordStatus column is not yet migrated
-                ViewBag.Juveniles = new List<Juvenile>
-                {
-                    new Juvenile { JuvenileId = 1, FullName = "Jamie Example" },
-                    new Juvenile { JuvenileId = 2, FullName = "Alex Rivera" }
-                };
+                var inner = ex.InnerException?.InnerException ?? ex.InnerException ?? ex;
+                System.Diagnostics.Debug.WriteLine(ex);
+                ViewBag.Juveniles = new List<Juvenile>();
+                ViewBag.DbError = "Could not load active juveniles: " + inner.Message;
             }
 
             ViewBag.OfficerName =
@@ -76,8 +88,7 @@ namespace Juvenile_Record_System.Controllers
             var violations = db.Violations
                 .Where(v => v.JuvenileId == juvenileId &&
                             v.Juvenile.RecordStatus == "Active" &&
-                            v.Status == "Recorded" &&
-                            v.PenaltyDate == null)
+                            v.Status == "Recorded")
                 .OrderByDescending(v => v.ViolationDate)
                 .Select(v => new
                 {
@@ -250,7 +261,6 @@ namespace Juvenile_Record_System.Controllers
                       WHERE violation_id = @violation
                         AND juvenile_id = @juvenile
                         AND status = 'Recorded'
-                        AND penalty_date IS NULL
                         AND EXISTS (
                             SELECT 1
                             FROM dbo.juveniles j
