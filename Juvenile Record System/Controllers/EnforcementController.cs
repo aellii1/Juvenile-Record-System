@@ -52,6 +52,13 @@ namespace Juvenile_Record_System.Controllers
             return RedirectToAction("Index", "ManageProfile", new { queueId, biometricCode, mode, juvenileId });
         }
 
+        // Module 5: Process Penalty
+        [HttpGet]
+        public ActionResult ProcessPenalty()
+        {
+            return RedirectToAction("ProcessPenatly", "ProcessPenalty");
+        }
+
         [HttpGet]
         public ActionResult Juveniles()
         {

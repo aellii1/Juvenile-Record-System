@@ -1,6 +1,19 @@
+@model Juvenile_Record_System.Models.ProcessPenaltyViewModel
 @{
-    Layout = "~/Views/Shared/_MainLayout.cshtml";
+    var data = Model ?? new Juvenile_Record_System.Models.ProcessPenaltyViewModel
+    {
+        Status = "Ready",
+        OfficerName = Convert.ToString(ViewBag.OfficerName) ?? "Officer",
+        TerminalName = "Not configured",
+        DbError = ViewBag.DbError as string,
+        Juveniles = new List<Juvenile_Record_System.Models.JuvenileOptionItem>()
+    };
+
     ViewBag.Title = "Process Penalty";
+    Layout = "~/Views/Shared/_MainLayout.cshtml";
+
+    string status = data.Status ?? "Ready";
+    bool hasDbError = !string.IsNullOrWhiteSpace(data.DbError);
 }
 
 <style>
@@ -89,7 +102,7 @@
 
     .pp-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 250px;
+        grid-template-columns: minmax(0, 1fr) 260px;
         gap: 22px;
         align-items: start;
     }
@@ -182,6 +195,21 @@
         gap: 18px;
     }
 
+    .pp-suggestion {
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        color: #0369a1;
+        border-radius: 6px;
+        padding: 11px 14px;
+        font-size: 12px;
+        margin-bottom: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
     .pp-conditions {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -252,6 +280,16 @@
 
         .pp-secondary:hover {
             background: #e2e8f0;
+        }
+
+    .pp-warn {
+        background: #fffbeb;
+        color: #b45309;
+        border-color: #fde68a;
+    }
+
+        .pp-warn:hover {
+            background: #fef3c7;
         }
 
     .pp-cancel {
@@ -350,6 +388,18 @@
         border: 1px solid #bfdbfe;
     }
 
+        .pp-message.success {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+
+        .pp-message.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
     .pp-error {
         display: block;
         padding: 14px 18px;
@@ -396,11 +446,10 @@
     <h2 class="pp-title">Process Penalty</h2>
 
     <p class="pp-subtitle">
-        Review offense details and prepare penalty terms.
+        Review offense details, evaluate suggested penalty terms, and record disciplinary action.
     </p>
 
     <div class="pp-steps">
-
         <div class="pp-step active" id="step1">
             <span class="pp-number">1</span>
             Offense
@@ -419,16 +468,14 @@
             <span class="pp-number">3</span>
             Confirm
         </div>
-
     </div>
 
-    @if (ViewBag.DbError != null)
+    @if (hasDbError)
     {
-        <div class="pp-error" role="alert">@ViewBag.DbError</div>
+        <div class="pp-error" role="alert">@data.DbError</div>
     }
 
-    <div class="pp-message" id="ppMessage"
-         role="status"></div>
+    <div class="pp-message" id="ppMessage" role="status"></div>
 
     <div class="pp-grid">
 
@@ -462,14 +509,15 @@
                                     name="juvenileId"
                                     class="pp-input"
                                     required
-                                    onchange="loadViolations()">
+                                    onchange="handleJuvenileChange()">
 
                                 <option value="">Select juvenile</option>
-                                @if (ViewBag.Juveniles != null)
+                                @if (data.Juveniles != null)
                                 {
-                                    foreach (var juvenile in ViewBag.Juveniles)
+                                    foreach (var juvenile in data.Juveniles)
                                     {
-                                        <option value="@juvenile.JuvenileId">@juvenile.FullName</option>
+                                        var isSelected = data.SelectedJuvenileId.HasValue && data.SelectedJuvenileId.Value == juvenile.JuvenileId;
+                                        <option value="@juvenile.JuvenileId" @(isSelected ? "selected" : "")>@juvenile.FullName</option>
                                     }
                                 }
 
@@ -477,15 +525,24 @@
                         </div>
 
                         <div class="pp-field">
-                            <label for="violationId">Recorded Violation <span class="pp-required">*</span></label>
-                            <select id="violationId" name="violationId" class="pp-input" required onchange="displayIncident()">
-                                <option value="">Select juvenile first</option>
-                            </select>
+                            <label for="incident">Incident <span class="pp-required">*</span></label>
+                            <textarea id="incident"
+                                      name="incident"
+                                      class="pp-input"
+                                      placeholder="Enter specific incident description"
+                                      oninput="updateSuggestionFromInputs()"
+                                      required></textarea>
                         </div>
 
                         <div class="pp-field">
-                            <label for="incident">Incident</label>
-                            <textarea id="incident" class="pp-input" readonly></textarea>
+                            <label for="recordedViolation">Recorded Violation <span class="pp-required">*</span></label>
+                            <input type="text"
+                                   id="recordedViolation"
+                                   name="recordedViolation"
+                                   class="pp-input"
+                                   placeholder="e.g., Minor curfew violation during restricted evening hours"
+                                   oninput="updateSuggestionFromInputs()"
+                                   required />
                         </div>
 
                     </div>
@@ -494,6 +551,13 @@
 
                         <div class="pp-section">
                             PENALTY INFORMATION
+                        </div>
+
+                        <div class="pp-suggestion" id="suggestionBanner" style="display:none;">
+                            <span id="suggestionText">Suggested terms ready.</span>
+                            <button type="button" class="pp-btn pp-secondary" style="padding:5px 10px;" onclick="applySuggestedPenalty()">
+                                Apply Suggestion
+                            </button>
                         </div>
 
                         <div class="pp-field">
@@ -507,14 +571,11 @@
                                     class="pp-input"
                                     required>
 
-                                <option value="">
-                                    Select penalty type
-                                </option>
-
-                                <option>Community Service</option>
-                                <option>Restitution</option>
-                                <option>Supervision</option>
-                                <option>Educational Programs</option>
+                                <option value="">Select penalty type</option>
+                                <option value="Community Service">Community Service</option>
+                                <option value="Restitution">Restitution</option>
+                                <option value="Supervision">Supervision</option>
+                                <option value="Educational Programs">Educational Programs</option>
 
                             </select>
                         </div>
@@ -546,10 +607,10 @@
                                         name="durationUnit"
                                         class="pp-input">
 
-                                    <option>Hours</option>
-                                    <option selected>Days</option>
-                                    <option>Weeks</option>
-                                    <option>Months</option>
+                                    <option value="Hours">Hours</option>
+                                    <option value="Days" selected>Days</option>
+                                    <option value="Weeks">Weeks</option>
+                                    <option value="Months">Months</option>
 
                                 </select>
                             </div>
@@ -557,7 +618,6 @@
                         </div>
 
                         <div class="pp-field">
-
                             <label>Conditions</label>
 
                             <div class="pp-conditions">
@@ -594,7 +654,7 @@
                             <textarea id="remarks"
                                       name="remarks"
                                       class="pp-input"
-                                      placeholder="Enter additional instructions"></textarea>
+                                      placeholder="Enter additional instructions or escalation notes"></textarea>
                         </div>
 
                     </div>
@@ -608,9 +668,7 @@
                         <div id="penaltySummary"></div>
 
                         <div class="pp-note">
-                            Review all information carefully.
-                            Ensure the proposed penalty terms
-                            are appropriate and authorized.
+                            Review all information carefully. Confirming saves the penalty, updates the violation record, and logs a notification summary.
                         </div>
 
                     </div>
@@ -638,9 +696,16 @@
                         <button type="button"
                                 id="draftBtn"
                                 class="pp-btn pp-secondary"
-                                onclick="submitPenalty('draft')" disabled title="Draft saving is not available">
+                                onclick="submitPenalty('draft')">
                             Save Draft
                         </button>
+
+                        @*<button type="button"
+                                id="escalateBtn"
+                                class="pp-btn pp-warn"
+                                onclick="submitPenalty('escalate')">
+                            Escalate to Review
+                        </button>*@
 
                         <button type="button"
                                 id="nextBtn"
@@ -664,33 +729,23 @@
                 <h4>Session Information</h4>
 
                 <div class="pp-info-item">
-                    <span class="pp-info-label">
-                        Assigned Officer
-                    </span>
-
-                    <span class="pp-info-value">
-                        @ViewBag.OfficerName
-                    </span>
+                    <span class="pp-info-label">Assigned Officer</span>
+                    <span class="pp-info-value">@(data.OfficerName ?? "Officer")</span>
                 </div>
 
                 <div class="pp-info-item">
-                    <span class="pp-info-label">
-                        Module
-                    </span>
-
-                    <span class="pp-badge">
-                        Penalty Review
-                    </span>
+                    <span class="pp-info-label">Module</span>
+                    <span class="pp-badge">Penalty Review</span>
                 </div>
 
                 <div class="pp-info-item">
-                    <span class="pp-info-label">
-                        Terminal
-                    </span>
+                    <span class="pp-info-label">Terminal</span>
+                    <span class="pp-info-value">@(data.TerminalName ?? "Not configured")</span>
+                </div>
 
-                    <span class="pp-info-value">
-                        Not configured
-                    </span>
+                <div class="pp-info-item">
+                    <span class="pp-info-label">Session Status</span>
+                    <span class="pp-info-value">@status</span>
                 </div>
 
                 <hr />
@@ -698,31 +753,20 @@
                 <h4>System Status</h4>
 
                 <div class="pp-info-item">
-                    <span class="pp-info-label">
-                        Connection
-                    </span>
-
-                    <span class="pp-info-value">
-                        Checked when saving
-                    </span>
+                    <span class="pp-info-label">Connection</span>
+                    <span class="pp-info-value">Checked when saving</span>
                 </div>
 
                 <div class="pp-info-item">
-                    <span class="pp-info-label">
-                        Database
-                    </span>
-
-                    <span class="pp-info-value">
-                        Penalty records
-                    </span>
+                    <span class="pp-info-label">Database</span>
+                    <span class="pp-info-value">@(hasDbError ? "Attention needed" : "Penalty records")</span>
                 </div>
 
             </div>
 
             <div class="pp-note">
                 <strong>Reminder</strong><br />
-                Verify juvenile information and offense
-                details before preparing penalty terms.
+                Verify juvenile information and offense details before preparing penalty terms.
             </div>
 
         </div>
@@ -734,71 +778,84 @@
 <script>
     var currentStep = 1;
     var submitting = false;
-    var loading = false;
-    var requestNumber = 0;
+    var currentSuggestion = null;
 
-    function loadViolations() {
-        var juvenileId = document.getElementById("juvenileId").value;
-        var select = document.getElementById("violationId");
-        var incident = document.getElementById("incident");
-
-        select.innerHTML = "";
-        incident.value = "";
-        hideMessage();
-
-        select.add(new Option("Select recorded violation", ""));
-
-        if (!juvenileId) {
-            return;
-        }
-
-        loading = true;
-        var currentRequest = ++requestNumber;
-        var url = '@Url.Action("GetViolations", "ProcessPenalty")' +
-            '?juvenileId=' + encodeURIComponent(juvenileId);
-
-        fetch(url, { cache: "no-store" })
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error("HTTP " + response.status);
-                }
-                return response.json();
-            })
-            .then(function (violations) {
-                if (currentRequest !== requestNumber) return;
-
-                if (!Array.isArray(violations) || violations.length === 0) {
-                    select.add(new Option("No unreviewed violations found", ""));
-                    return;
-                }
-
-                violations.forEach(function (v) {
-                    var label = (v.violationDate ? v.violationDate + " - " : "") + v.description;
-                    var option = new Option(label, v.violationId);
-                    option.dataset.description = v.description || "";
-                    select.add(option);
-                });
-
-                select.selectedIndex = 1;
-                displayIncident();
-            })
-            .catch(function (err) {
-                if (currentRequest !== requestNumber) return;
-                console.error(err);
-                showMessage("Unable to load violations from the database.");
-            })
-            .finally(function () {
-                if (currentRequest === requestNumber) {
-                    loading = false;
-                }
-            });
+    function getDraftKey() {
+        var jId = getValue("juvenileId");
+        var vText = (getValue("recordedViolation") || "").trim().toLowerCase();
+        if (!jId) return null;
+        return "pp_draft_" + jId + "_" + encodeURIComponent(vText || "general");
     }
 
-    function displayIncident() {
-        var select = document.getElementById("violationId");
-        var selectedOption = select.options[select.selectedIndex];
-        document.getElementById("incident").value =
-            (selectedOption && selectedOption.dataset.description) ? selectedOption.dataset.description : "";
+    function handleJuvenileChange() {
+        hideMessage();
+        loadSavedDraftIfPresent();
+    }
+
+    function computeSuggestion(combinedText) {
+        var text = (combinedText || "").toLowerCase();
+        if (text.indexOf("curfew") !== -1) {
+            return { type: "Community Service", duration: 5, unit: "Days", reason: "curfew violation" };
+        }
+        if (text.indexOf("damage") !== -1 || text.indexOf("property") !== -1 || text.indexOf("theft") !== -1) {
+            return { type: "Restitution", duration: 14, unit: "Days", reason: "property/restitution offense" };
+        }
+        if (text.indexOf("school") !== -1 || text.indexOf("truancy") !== -1) {
+            return { type: "Educational Programs", duration: 2, unit: "Weeks", reason: "school/attendance offense" };
+        }
+        return { type: "Supervision", duration: 7, unit: "Days", reason: "standard recorded offense" };
+    }
+
+    function applySuggestedPenalty() {
+        if (!currentSuggestion) return;
+        document.getElementById("penaltyType").value = currentSuggestion.type;
+        document.getElementById("duration").value = currentSuggestion.duration;
+        document.getElementById("durationUnit").value = currentSuggestion.unit;
+    }
+
+    function updateSuggestionFromInputs() {
+        var violationText = getValue("recordedViolation").trim();
+        var incidentText = getValue("incident").trim();
+        var combined = (violationText + " " + incidentText).trim();
+
+        if (combined) {
+            currentSuggestion = computeSuggestion(combined);
+            document.getElementById("suggestionText").textContent =
+                "Suggested for " + currentSuggestion.reason + ": " +
+                currentSuggestion.type + " (" + currentSuggestion.duration + " " + currentSuggestion.unit + ")";
+            document.getElementById("suggestionBanner").style.display = "flex";
+        } else {
+            currentSuggestion = null;
+            document.getElementById("suggestionBanner").style.display = "none";
+        }
+    }
+
+    function loadSavedDraftIfPresent() {
+        var key = getDraftKey();
+        if (!key) return;
+
+        var raw = localStorage.getItem(key);
+        if (!raw) return;
+
+        try {
+            var draft = JSON.parse(raw);
+            if (draft.incident) document.getElementById("incident").value = draft.incident;
+            if (draft.recordedViolation) document.getElementById("recordedViolation").value = draft.recordedViolation;
+            if (draft.penaltyType) document.getElementById("penaltyType").value = draft.penaltyType;
+            if (draft.duration) document.getElementById("duration").value = draft.duration;
+            if (draft.durationUnit) document.getElementById("durationUnit").value = draft.durationUnit;
+            if (typeof draft.remarks === "string") document.getElementById("remarks").value = draft.remarks;
+
+            var checks = document.querySelectorAll('#penaltyForm input[name="conditions"]');
+            for (var i = 0; i < checks.length; i++) {
+                checks[i].checked = Array.isArray(draft.conditions) && draft.conditions.indexOf(checks[i].value) !== -1;
+            }
+
+            updateSuggestionFromInputs();
+            showMessage("Loaded saved draft.");
+        } catch (e) {
+            // Ignore malformed draft data
+        }
     }
 
     function selectedText(id) {
@@ -812,15 +869,17 @@
         return el ? el.value : "";
     }
 
-    function showMessage(message) {
+    function showMessage(message, type) {
         var box = document.getElementById("ppMessage");
         box.textContent = message;
+        box.className = "pp-message" + (type ? " " + type : "");
         box.style.display = "block";
     }
 
     function hideMessage() {
         var box = document.getElementById("ppMessage");
         box.textContent = "";
+        box.className = "pp-message";
         box.style.display = "none";
     }
 
@@ -875,7 +934,7 @@
         for (var i = 0; i < fields.length; i++) {
             if (!fields[i].value.trim()) {
                 fields[i].focus();
-                showMessage("Please complete all required fields.");
+                showMessage("Please complete all required fields.", "error");
                 return false;
             }
 
@@ -889,7 +948,7 @@
     }
 
     function nextStep() {
-        if (submitting || loading || !validateStep()) {
+        if (submitting || !validateStep()) {
             return;
         }
 
@@ -923,7 +982,7 @@
         var rows = [
             ["Juvenile", selectedText("juvenileId")],
             ["Incident", getValue("incident")],
-            ["Rule Violation", selectedText("violationId")],
+            ["Recorded Violation", getValue("recordedViolation")],
             ["Penalty Type", getValue("penaltyType")],
             ["Duration", getValue("duration") + " " + getValue("durationUnit")],
             ["Conditions", getConditions().join(", ") || "None"],
@@ -949,33 +1008,63 @@
         }
     }
 
+    function saveDraftLocally(conditions) {
+        var key = getDraftKey();
+        if (!key) {
+            showMessage("Select a juvenile before saving a draft.", "error");
+            return;
+        }
+
+        var draftData = {
+            incident: getValue("incident"),
+            recordedViolation: getValue("recordedViolation"),
+            penaltyType: getValue("penaltyType"),
+            duration: getValue("duration"),
+            durationUnit: getValue("durationUnit"),
+            conditions: conditions,
+            remarks: getValue("remarks"),
+            savedAt: new Date().toISOString()
+        };
+
+        localStorage.setItem(key, JSON.stringify(draftData));
+        showMessage("Draft saved locally.", "success");
+    }
+
     function submitPenalty(actionType) {
         if (submitting) {
             return;
         }
 
+        var conditions = getConditions();
+
         if (actionType === "draft") {
-            showMessage("Draft saving is not yet available.");
+            saveDraftLocally(conditions);
             return;
         }
 
-        if (actionType !== "confirm") {
+        if (actionType !== "confirm" && actionType !== "escalate") {
+            return;
+        }
+
+        if (!getValue("juvenileId") || !getValue("recordedViolation").trim() || !getValue("incident").trim()) {
+            showMessage("Please select a juvenile, incident, and recorded violation first.", "error");
             return;
         }
 
         var form = document.getElementById("penaltyForm");
         var tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
-        var conditions = getConditions();
+        var selectedJuvenile = getValue("juvenileId");
 
         var body = new URLSearchParams();
         if (tokenInput) {
             body.append("__RequestVerificationToken", tokenInput.value);
         }
-        body.append("juvenileId", getValue("juvenileId"));
-        body.append("violationId", getValue("violationId"));
-        body.append("penaltyType", getValue("penaltyType"));
-        body.append("duration", getValue("duration"));
-        body.append("durationUnit", getValue("durationUnit"));
+        body.append("juvenileId", selectedJuvenile);
+        body.append("recordedViolation", getValue("recordedViolation").trim());
+        body.append("incident", getValue("incident").trim());
+        body.append("penaltyType", getValue("penaltyType") || "Supervision");
+        body.append("duration", getValue("duration") || "1");
+        body.append("durationUnit", getValue("durationUnit") || "Days");
         body.append("remarks", getValue("remarks"));
         body.append("actionType", actionType);
 
@@ -986,6 +1075,7 @@
         submitting = true;
         document.getElementById("nextBtn").disabled = true;
         document.getElementById("draftBtn").disabled = true;
+        document.getElementById("escalateBtn").disabled = true;
         document.getElementById("backBtn").disabled = true;
 
         fetch(form.action, {
@@ -1002,24 +1092,30 @@
                 return response.json();
             })
             .then(function (result) {
-                showMessage(result.message || "Processed.");
+                showMessage(result.message || "Processed.", result.success ? "success" : "error");
                 if (result.success) {
-                    var selectedJuvenile = getValue("juvenileId");
+                    var key = getDraftKey();
+                    if (key) localStorage.removeItem(key);
+
                     form.reset();
                     document.getElementById("juvenileId").value = selectedJuvenile;
+                    document.getElementById("incident").value = "";
+                    document.getElementById("recordedViolation").value = "";
+                    document.getElementById("suggestionBanner").style.display = "none";
                     document.getElementById("penaltySummary").textContent = "";
                     showStep(1);
-                    loadViolations();
                 }
             })
             .catch(function (err) {
                 console.error(err);
-                showMessage("Unable to save penalty. Please try again.");
+                saveDraftLocally(conditions);
+                showMessage("Server save failed—entry stored locally as a draft so you can retry.", "error");
             })
             .finally(function () {
                 submitting = false;
                 document.getElementById("nextBtn").disabled = false;
-                document.getElementById("draftBtn").disabled = true;
+                document.getElementById("draftBtn").disabled = false;
+                document.getElementById("escalateBtn").disabled = false;
                 document.getElementById("backBtn").disabled = (currentStep === 1);
             });
     }
@@ -1031,8 +1127,9 @@
 
         if (confirm("Discard the current penalty form?")) {
             document.getElementById("penaltyForm").reset();
-            document.getElementById("violationId").innerHTML = '<option value="">Select juvenile first</option>';
             document.getElementById("incident").value = "";
+            document.getElementById("recordedViolation").value = "";
+            document.getElementById("suggestionBanner").style.display = "none";
             document.getElementById("penaltySummary").textContent = "";
             showStep(1);
             showMessage("The form has been cleared.");

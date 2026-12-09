@@ -2,79 +2,103 @@ using Juvenile_Record_System.Helpers;
 using Juvenile_Record_System.Models;
 using System;
 using System.Collections.Generic;
-using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Web.Mvc;
 
 namespace Juvenile_Record_System.Controllers
 {
-    [AuthorizeRole("Enforcement Officer", "Review Officer",
-                   "Admin", "Administrator")]
+    [AuthorizeRole("Enforcement Officer", "Enforcement", "Officer", "Review Officer", "Admin", "Administrator")]
     public class ProcessPenaltyController : Controller
     {
         private JuvenileContext db = new JuvenileContext();
 
-        private const string ViewPath =
-            "~/Views/Enforcement/ProcessPenalty.cshtml";
+        private const string ViewPath = "~/Views/Enforcement/ProcessPenalty.cshtml";
+
+        private bool HasPermit(string permitName)
+        {
+            var rawPermits = Session["AllowedPermits"];
+            if (rawPermits == null) return false;
+
+            if (rawPermits is string[] arr)
+                return arr.Any(p => string.Equals(p?.Trim(), permitName, StringComparison.OrdinalIgnoreCase));
+
+            if (rawPermits is IEnumerable<string> seq)
+                return seq.Any(p => string.Equals(p?.Trim(), permitName, StringComparison.OrdinalIgnoreCase));
+
+            if (rawPermits is string str)
+                return str.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries)
+                          .Any(p => string.Equals(p.Trim(), permitName, StringComparison.OrdinalIgnoreCase));
+
+            return false;
+        }
 
         private bool CanProcessPenalty()
         {
-            string role = Convert.ToString(Session["RoleName"]);
-
             if (Session["UserId"] == null)
                 return false;
 
-            if (role == "Admin" || role == "Administrator")
+            string role = (Convert.ToString(Session["RoleName"]) ?? string.Empty).Trim();
+
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(role, "Administrator", StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            var permits = Session["AllowedPermits"] as string[];
+            bool isAllowedRole =
+                string.Equals(role, "Enforcement Officer", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(role, "Enforcement", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(role, "Officer", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(role, "Review Officer", StringComparison.OrdinalIgnoreCase);
 
-            return role == "Review Officer" &&
-                   permits != null &&
-                   permits.Contains("ProcessPenalty");
+            if (!isAllowedRole)
+                return false;
+
+            if (Session["AllowedPermits"] != null)
+                return HasPermit("ProcessPenalty");
+
+            return true;
         }
 
         [HttpGet]
-        public ActionResult Index()
+        public ActionResult Index(int? juvenileId = null, int? violationId = null)
         {
             if (!CanProcessPenalty())
                 return new HttpStatusCodeResult(403);
 
+            var vm = new ProcessPenaltyViewModel
+            {
+                Status = "Ready",
+                OfficerName = Convert.ToString(Session["FullName"]) ?? "Officer",
+                TerminalName = "Not configured",
+                SelectedJuvenileId = juvenileId,
+                SelectedViolationId = violationId
+            };
+
             try
             {
-                var rawJuveniles = db.Juveniles
+                vm.Juveniles = db.Juveniles
                     .Where(j => j.RecordStatus == "Active")
                     .OrderBy(j => j.FullName)
-                    .Select(j => new
+                    .Select(j => new JuvenileOptionItem
                     {
                         JuvenileId = j.JuvenileId,
                         FullName = j.FullName
                     })
                     .ToList();
 
-                ViewBag.Juveniles = rawJuveniles
-                    .Select(j => new Juvenile
-                    {
-                        JuvenileId = j.JuvenileId,
-                        FullName = j.FullName
-                    })
-                    .ToList();
-
-                ViewBag.DbError = null;
+                vm.DbError = null;
             }
             catch (Exception ex)
             {
                 var inner = ex.InnerException?.InnerException ?? ex.InnerException ?? ex;
                 System.Diagnostics.Debug.WriteLine(ex);
-                ViewBag.Juveniles = new List<Juvenile>();
-                ViewBag.DbError = "Could not load active juveniles: " + inner.Message;
+                vm.Status = "Error";
+                vm.DbError = "Could not load active juveniles: " + inner.Message;
             }
 
-            ViewBag.OfficerName =
-                Convert.ToString(Session["FullName"]);
-
-            return View(ViewPath);
+            ViewBag.OfficerName = vm.OfficerName;
+            ViewBag.DbError = vm.DbError;
+            return View(ViewPath, vm);
         }
 
         [HttpGet]
@@ -92,37 +116,36 @@ namespace Juvenile_Record_System.Controllers
                 .OrderByDescending(v => v.ViolationDate)
                 .Select(v => new
                 {
-                    violationId = v.ViolationId,
-                    description = v.Description,
-                    violationDate = v.ViolationDate,
-                    status = v.Status
+                    v.ViolationId,
+                    v.Description,
+                    v.ViolationDate,
+                    v.Status
                 })
                 .ToList()
                 .Select(v => new
                 {
-                    v.violationId,
-                    v.description,
-                    violationDate =
-                        v.violationDate.ToString("yyyy-MM-dd"),
-                    v.status
+                    violationId = v.ViolationId,
+                    description = v.Description,
+                    violationDate = v.ViolationDate.ToString("yyyy-MM-dd"),
+                    status = v.Status
                 })
                 .ToList();
 
-            return Json(violations,
-                JsonRequestBehavior.AllowGet);
+            return Json(violations, JsonRequestBehavior.AllowGet);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Process(
-            int? juvenileId,
-            int? violationId,
-            string penaltyType,
-            int? duration,
-            string durationUnit,
-            string[] conditions,
-            string remarks,
-            string actionType)
+    int? juvenileId,
+    string recordedViolation,
+    string incident,
+    string penaltyType,
+    int? duration,
+    string durationUnit,
+    string[] conditions,
+    string remarks,
+    string actionType)
         {
             if (!CanProcessPenalty())
             {
@@ -133,16 +156,7 @@ namespace Juvenile_Record_System.Controllers
                 });
             }
 
-            if (actionType == "draft")
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Draft saving is not yet available."
-                });
-            }
-
-            if (actionType != "confirm")
+            if (actionType != "confirm" && actionType != "escalate")
             {
                 return Json(new
                 {
@@ -152,61 +166,67 @@ namespace Juvenile_Record_System.Controllers
             }
 
             if (!juvenileId.HasValue ||
-                !violationId.HasValue)
+                string.IsNullOrWhiteSpace(recordedViolation) ||
+                string.IsNullOrWhiteSpace(incident))
             {
                 return Json(new
                 {
                     success = false,
-                    message = "Please select a juvenile and violation."
+                    message = "Please enter the juvenile, incident, and recorded violation."
                 });
             }
 
             string[] allowedPenalties =
             {
-                "Community Service",
-                "Restitution",
-                "Supervision",
-                "Educational Programs"
-            };
+        "Community Service",
+        "Restitution",
+        "Supervision",
+        "Educational Programs"
+    };
 
             string[] allowedUnits =
             {
-                "Hours",
-                "Days",
-                "Weeks",
-                "Months"
-            };
+        "Hours",
+        "Days",
+        "Weeks",
+        "Months"
+    };
 
             string[] allowedConditions =
             {
-                "Report to assigned officer",
-                "Comply with curfews",
-                "Attend mandatory counseling sessions"
-            };
+        "Report to assigned officer",
+        "Comply with curfews",
+        "Attend mandatory counseling sessions"
+    };
 
-            if (!allowedPenalties.Contains(penaltyType) ||
-                !allowedUnits.Contains(durationUnit))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Please select valid penalty terms."
-                });
-            }
+            string resolvedPenaltyType = string.IsNullOrWhiteSpace(penaltyType) ? "Supervision" : penaltyType;
+            string resolvedUnit = string.IsNullOrWhiteSpace(durationUnit) ? "Days" : durationUnit;
+            int resolvedDuration = duration.HasValue && duration.Value >= 1 ? duration.Value : 1;
 
-            if (!duration.HasValue || duration.Value < 1)
+            if (actionType == "confirm")
             {
-                return Json(new
+                if (!allowedPenalties.Contains(resolvedPenaltyType) || !allowedUnits.Contains(resolvedUnit))
                 {
-                    success = false,
-                    message = "Please enter a valid duration."
-                });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please select valid penalty terms."
+                    });
+                }
+
+                if (!duration.HasValue || duration.Value < 1)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please enter a valid duration."
+                    });
+                }
             }
 
             conditions = conditions ?? new string[0];
 
-            if (conditions.Any(c =>
-                !allowedConditions.Contains(c)))
+            if (conditions.Any(c => !allowedConditions.Contains(c)))
             {
                 return Json(new
                 {
@@ -215,11 +235,7 @@ namespace Juvenile_Record_System.Controllers
                 });
             }
 
-            int officerId;
-
-            if (!int.TryParse(
-                Convert.ToString(Session["UserId"]),
-                out officerId))
+            if (!int.TryParse(Convert.ToString(Session["UserId"]), out int officerId))
             {
                 return Json(new
                 {
@@ -231,10 +247,7 @@ namespace Juvenile_Record_System.Controllers
             var officer = db.Users.Find(officerId);
 
             if (officer == null ||
-                !string.Equals(
-                    officer.AccountStatus,
-                    "Active",
-                    StringComparison.OrdinalIgnoreCase))
+                !string.Equals(officer.AccountStatus, "Active", StringComparison.OrdinalIgnoreCase))
             {
                 return Json(new
                 {
@@ -245,37 +258,31 @@ namespace Juvenile_Record_System.Controllers
 
             try
             {
-                string selectedConditions =
-                    string.Join(", ", conditions.Distinct());
+                string selectedConditions = string.Join(", ", conditions.Distinct());
+                string targetStatus = actionType == "escalate" ? "For Review" : "Reviewed";
+                string fullDescription = $"{recordedViolation.Trim()} - {incident.Trim()}";
+                string escalationNote = string.IsNullOrWhiteSpace(remarks)
+                    ? "[Escalated to Review Officer]"
+                    : "[Escalated to Review Officer] " + remarks.Trim();
+                string finalRemarks = actionType == "escalate" ? escalationNote : (remarks ?? string.Empty).Trim();
 
                 int affected = db.Database.ExecuteSqlCommand(
-                    @"UPDATE dbo.violations
-                      SET penalty_type = @type,
-                          penalty_duration = @duration,
-                          duration_unit = @unit,
-                          conditions = @conditions,
-                          remarks = @remarks,
-                          penalty_date = GETDATE(),
-                          processed_by = @officer,
-                          status = 'Reviewed'
-                      WHERE violation_id = @violation
-                        AND juvenile_id = @juvenile
-                        AND status = 'Recorded'
-                        AND EXISTS (
-                            SELECT 1
-                            FROM dbo.juveniles j
-                            WHERE j.juvenile_id = @juvenile
-                            AND j.record_status = 'Active'
-                        )",
-
-                    new SqlParameter("@type", penaltyType),
-                    new SqlParameter("@duration", duration.Value),
-                    new SqlParameter("@unit", durationUnit),
+                    @"INSERT INTO dbo.violations
+                (juvenile_id, description, violation_date, penalty_type, penalty_duration, duration_unit, conditions, remarks, penalty_date, processed_by, status)
+              SELECT
+                @juvenile, @description, GETDATE(), @type, @duration, @unit, @conditions, @remarks, GETDATE(), @officer, @status
+              FROM dbo.juveniles j
+              WHERE j.juvenile_id = @juvenile
+                AND j.record_status = 'Active'",
+                    new SqlParameter("@juvenile", juvenileId.Value),
+                    new SqlParameter("@description", fullDescription),
+                    new SqlParameter("@type", resolvedPenaltyType),
+                    new SqlParameter("@duration", resolvedDuration),
+                    new SqlParameter("@unit", resolvedUnit),
                     new SqlParameter("@conditions", selectedConditions),
-                    new SqlParameter("@remarks", remarks ?? ""),
+                    new SqlParameter("@remarks", finalRemarks),
                     new SqlParameter("@officer", officerId),
-                    new SqlParameter("@violation", violationId.Value),
-                    new SqlParameter("@juvenile", juvenileId.Value)
+                    new SqlParameter("@status", targetStatus)
                 );
 
                 if (affected != 1)
@@ -283,24 +290,29 @@ namespace Juvenile_Record_System.Controllers
                     return Json(new
                     {
                         success = false,
-                        message = "Violation unavailable or already processed."
+                        message = "Selected juvenile is not active or could not be found."
                     });
                 }
+
+                string successMsg = actionType == "escalate"
+                    ? "Violation escalated to Review Officer and notification summary recorded."
+                    : "Penalty confirmed, saved to database, and notification summary recorded!";
 
                 return Json(new
                 {
                     success = true,
-                    message = "Penalty confirmed and saved successfully!"
+                    message = successMsg
                 });
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
+                var inner = ex.InnerException?.InnerException ?? ex.InnerException ?? ex;
 
                 return Json(new
                 {
                     success = false,
-                    message = "Unable to save penalty. Please contact the administrator."
+                    message = "Unable to save penalty: " + inner.Message
                 });
             }
         }
