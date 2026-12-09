@@ -14,80 +14,515 @@
 
 @section styles {
     <style>
-        .cr-wrap { max-width: 1140px; margin: 0 auto; padding: .5rem 0 2.5rem; color: #0f172a; }
-        .cr-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
-        .cr-eyebrow { color: #64748b; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: .35rem; }
-        .cr-title { color: #0f172a; font-size: 1.65rem; font-weight: 700; letter-spacing: -.03em; margin: 0 0 .2rem; }
-        .cr-subtitle { color: #64748b; font-size: .9rem; margin: 0; }
+        .cr-wrap {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: .5rem 0 2.5rem;
+            color: #0f172a;
+        }
 
-        .cr-stepper { display: flex; align-items: center; gap: .6rem; font-size: .78rem; font-weight: 600; color: #64748b; }
-        .cr-step { display: flex; align-items: center; gap: .5rem; }
-        .cr-step-num { display: inline-flex; width: 1.75rem; height: 1.75rem; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-size: .75rem; font-weight: 700; }
-        .cr-step.done .cr-step-num { background: #16a34a; border-color: #16a34a; color: #fff; }
-        .cr-step.current .cr-step-num { background: #2563eb; border-color: #2563eb; color: #fff; }
-        .cr-step-line { width: 2rem; height: 1px; background: #cbd5e1; }
+        .cr-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
 
-        .cr-grid { display: grid; grid-template-columns: 1fr 350px; gap: 1.5rem; align-items: start; }
-        @@media (max-width: 960px) { .cr-grid { grid-template-columns: 1fr; } }
+        .cr-eyebrow {
+            color: #64748b;
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            margin-bottom: .35rem;
+        }
 
-        .cr-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.45rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); margin-bottom: 1.25rem; }
-        .cr-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: 1rem; }
-        .cr-card-title { font-size: 1.02rem; font-weight: 700; color: #0f172a; margin: 0 0 .15rem; }
-        .cr-card-desc { font-size: .82rem; color: #64748b; margin: 0; }
+        .cr-title {
+            color: #0f172a;
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -.03em;
+            margin: 0 0 .2rem;
+        }
 
-        .cr-selector-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .65rem .85rem; margin-bottom: 1rem; }
-        .cr-select { flex: 1; min-width: 220px; padding: .42rem .75rem; font-size: .83rem; font-weight: 600; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .cr-subtitle {
+            color: #64748b;
+            font-size: .9rem;
+            margin: 0;
+        }
 
-        .cr-pill { font-size: .72rem; font-weight: 600; padding: .22rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-        .cr-pill-green { background: #dcfce7; color: #15803d; }
-        .cr-pill-blue { background: #dbeafe; color: #1d4ed8; }
-        .cr-pill-amber { background: #fef3c7; color: #b45309; }
-        .cr-pill-red { background: #fee2e2; color: #b91c1c; }
-        .cr-pill-gray { background: #f1f5f9; color: #475569; }
+        .cr-stepper {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #64748b;
+        }
 
-        .cr-scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
-        @@media (max-width: 576px) { .cr-scan-grid { grid-template-columns: 1fr; } }
-        .cr-scan-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; font-size: .83rem; font-weight: 600; color: #1e293b; }
-        .cr-privacy-box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px; height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: .75rem; }
-        .cr-privacy-icon { width: 34px; height: 34px; border-radius: 8px; background: #fff; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; color: #475569; margin-bottom: .45rem; }
-        .cr-privacy-title { font-size: .8rem; font-weight: 600; color: #334155; }
-        .cr-privacy-sub { font-size: .73rem; color: #64748b; margin-top: .15rem; }
+        .cr-step {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
 
-        .cr-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: .85rem; }
-        @@media (max-width: 576px) { .cr-meta-grid { grid-template-columns: 1fr; } }
-        .cr-meta-tile { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 9px; padding: .65rem .8rem; }
-        .cr-meta-label { font-size: .72rem; color: #64748b; margin-bottom: .15rem; }
-        .cr-meta-val { font-size: .88rem; font-weight: 700; color: #0f172a; word-break: break-all; }
+        .cr-step-num {
+            display: inline-flex;
+            width: 1.75rem;
+            height: 1.75rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #64748b;
+            font-size: .75rem;
+            font-weight: 700;
+        }
 
-        .cr-step-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .8rem .95rem; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: .65rem; background: #fff; }
-        .cr-step-row:last-child { margin-bottom: 0; }
-        .cr-step-left { display: flex; align-items: center; gap: .8rem; }
-        .cr-circle { width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-size: .78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .cr-circle.done { background: #dcfce7; color: #15803d; }
-        .cr-circle.warn { background: #fef3c7; color: #b45309; }
-        .cr-circle.fail { background: #fee2e2; color: #b91c1c; }
-        .cr-step-name { font-size: .85rem; font-weight: 700; color: #0f172a; }
-        .cr-step-hint { font-size: .76rem; color: #64748b; }
+        .cr-step.done .cr-step-num {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #fff;
+        }
 
-        .cr-outcome-box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 10px; padding: 1.15rem; text-align: center; margin-bottom: .9rem; }
-        .cr-outcome-box.green { background: #f0fdf4; border-color: #bbf7d0; }
-        .cr-outcome-box.amber { background: #fffbeb; border-color: #fde68a; }
-        .cr-outcome-box.red { background: #fef2f2; border-color: #fecaca; }
+        .cr-step.current .cr-step-num {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
 
-        .cr-outcome-badge { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; margin-bottom: .55rem; }
-        .cr-outcome-badge.green { background: #dcfce7; color: #15803d; }
-        .cr-outcome-badge.amber { background: #fef3c7; color: #b45309; }
-        .cr-outcome-badge.red { background: #fee2e2; color: #b91c1c; }
+        .cr-step-line {
+            width: 2rem;
+            height: 1px;
+            background: #cbd5e1;
+        }
 
-        .cr-kv-row { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; padding: .45rem .65rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: .55rem; }
-        .cr-profile-card { border: 1px solid #e2e8f0; border-radius: 9px; padding: .75rem .85rem; background: #fff; text-align: left; margin-bottom: .65rem; }
-        .cr-candidate-option { display: flex; align-items: flex-start; gap: .6rem; border: 1px solid #cbd5e1; border-radius: 9px; padding: .7rem .8rem; background: #fff; text-align: left; margin-bottom: .55rem; cursor: pointer; }
-        .cr-candidate-option:has(input:checked) { border-color: #2563eb; background: #eff6ff; }
+        .cr-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+            align-items: start;
+        }
 
-        .cr-btn-primary { width: 100%; padding: .58rem 1rem; font-size: .85rem; font-weight: 600; color: #fff; background: #2563eb; border: 1px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none !important; cursor: pointer; }
-        .cr-btn-primary:hover { background: #1d4ed8; color: #fff; }
-        .cr-btn-outline { width: 100%; padding: .52rem 1rem; font-size: .82rem; font-weight: 600; color: #334155; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none !important; cursor: pointer; margin-top: .5rem; }
-        .cr-btn-outline:hover { background: #f1f5f9; color: #0f172a; }
+        @@media (max-width: 960px) {
+            .cr-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .cr-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.45rem;
+            box-shadow: 0 1px 2px rgba(15,23,42,.04);
+            margin-bottom: 1.25rem;
+        }
+
+        .cr-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: .75rem;
+            margin-bottom: 1rem;
+        }
+
+        .cr-card-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 .15rem;
+        }
+
+        .cr-card-desc {
+            font-size: .82rem;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .cr-selector-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .65rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: .65rem .85rem;
+            margin-bottom: 1rem;
+        }
+
+        .cr-select {
+            flex: 1;
+            min-width: 220px;
+            padding: .42rem .75rem;
+            font-size: .83rem;
+            font-weight: 600;
+            color: #0f172a;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+
+        .cr-pill {
+            font-size: .72rem;
+            font-weight: 600;
+            padding: .22rem .65rem;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .cr-pill-green {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .cr-pill-blue {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .cr-pill-amber {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .cr-pill-red {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .cr-pill-gray {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .cr-scan-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @@media (max-width: 576px) {
+            .cr-scan-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .cr-scan-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: .45rem;
+            font-size: .83rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .cr-privacy-box {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 10px;
+            height: 132px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: .75rem;
+        }
+
+        .cr-privacy-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            margin-bottom: .45rem;
+        }
+
+        .cr-privacy-title {
+            font-size: .8rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .cr-privacy-sub {
+            font-size: .73rem;
+            color: #64748b;
+            margin-top: .15rem;
+        }
+
+        .cr-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: .75rem;
+            margin-bottom: .85rem;
+        }
+
+        @@media (max-width: 576px) {
+            .cr-meta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .cr-meta-tile {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 9px;
+            padding: .65rem .8rem;
+        }
+
+        .cr-meta-label {
+            font-size: .72rem;
+            color: #64748b;
+            margin-bottom: .15rem;
+        }
+
+        .cr-meta-val {
+            font-size: .88rem;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-all;
+        }
+
+        .cr-step-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: .75rem;
+            padding: .8rem .95rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: .65rem;
+            background: #fff;
+        }
+
+            .cr-step-row:last-child {
+                margin-bottom: 0;
+            }
+
+        .cr-step-left {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+        }
+
+        .cr-circle {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: .78rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .cr-circle.done {
+                background: #dcfce7;
+                color: #15803d;
+            }
+
+            .cr-circle.warn {
+                background: #fef3c7;
+                color: #b45309;
+            }
+
+            .cr-circle.fail {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+
+        .cr-step-name {
+            font-size: .85rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .cr-step-hint {
+            font-size: .76rem;
+            color: #64748b;
+        }
+
+        .cr-outcome-box {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 1.15rem;
+            text-align: center;
+            margin-bottom: .9rem;
+        }
+
+            .cr-outcome-box.green {
+                background: #f0fdf4;
+                border-color: #bbf7d0;
+            }
+
+            .cr-outcome-box.amber {
+                background: #fffbeb;
+                border-color: #fde68a;
+            }
+
+            .cr-outcome-box.red {
+                background: #fef2f2;
+                border-color: #fecaca;
+            }
+
+        .cr-outcome-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: .55rem;
+        }
+
+            .cr-outcome-badge.green {
+                background: #dcfce7;
+                color: #15803d;
+            }
+
+            .cr-outcome-badge.amber {
+                background: #fef3c7;
+                color: #b45309;
+            }
+
+            .cr-outcome-badge.red {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+
+        .cr-kv-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: .8rem;
+            padding: .45rem .65rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #fff;
+            margin-bottom: .55rem;
+        }
+
+        .cr-profile-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: .75rem .85rem;
+            background: #fff;
+            text-align: left;
+            margin-bottom: .65rem;
+        }
+
+        .cr-candidate-option {
+            display: flex;
+            align-items: flex-start;
+            gap: .6rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: .7rem .8rem;
+            background: #fff;
+            text-align: left;
+            margin-bottom: .55rem;
+            cursor: pointer;
+        }
+
+            .cr-candidate-option:has(input:checked) {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+
+        .cr-btn-primary {
+            width: 100%;
+            padding: .58rem 1rem;
+            font-size: .85rem;
+            font-weight: 600;
+            color: #fff;
+            background: #2563eb;
+            border: 1px solid #2563eb;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none !important;
+            cursor: pointer;
+        }
+
+            .cr-btn-primary:hover {
+                background: #1d4ed8;
+                color: #fff;
+            }
+
+        .cr-btn-outline {
+            width: 100%;
+            padding: .52rem 1rem;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #334155;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none !important;
+            cursor: pointer;
+            margin-top: .5rem;
+        }
+
+            .cr-btn-outline:hover {
+                background: #f1f5f9;
+                color: #0f172a;
+            }
+
+        .cr-toast-success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #15803d;
+            padding: .85rem 1.05rem;
+            border-radius: 10px;
+            font-size: .85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .75rem;
+        }
+
+        .cr-toast-link {
+            background: #15803d;
+            color: #fff !important;
+            padding: .38rem .8rem;
+            border-radius: 8px;
+            font-size: .78rem;
+            font-weight: 600;
+            text-decoration: none !important;
+        }
+
+            .cr-toast-link:hover {
+                background: #166534;
+            }
     </style>
 }
 
@@ -105,6 +540,16 @@
             <div class="cr-step"><span class="cr-step-num">3</span><span>Manage profile</span></div>
         </div>
     </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="cr-toast-success" role="status">
+            <span>&#10003; @TempData["SuccessMessage"]</span>
+            <a href="@Url.Action("Index", "ManageProfile")" class="cr-toast-link">
+                Go to Manage Profile &rarr;
+            </a>
+        </div>
+    }
 
     @if (TempData["CheckError"] != null || (!string.IsNullOrWhiteSpace(Model.ErrorMessage) && !isUnauth && !isDbError))
     {
@@ -139,7 +584,7 @@
 
                 @if (Model.VerifiedCaptures != null && Model.VerifiedCaptures.Count > 0)
                 {
-                    using (Html.BeginForm("CheckRecords", "Enforcement", FormMethod.Get, new { @class = "cr-selector-bar" }))
+                    using (Html.BeginForm("CheckRecords", "CheckRecords", FormMethod.Get, new { @class = "cr-selector-bar" }))
                     {
                         <label for="biometricCode" style="font-size:.8rem; font-weight:600; color:#334155; margin:0;">
                             Verified Capture:
@@ -255,8 +700,8 @@
                             @(isMultiple ? "?" : (isNew || isExisting) ? "✓" : "3")
                         </div>
                         <div>
-                            <div class="cr-step-name">Set offender status</div>
-                            <div class="cr-step-hint">Mark the offender as New or Existing and route.</div>
+                            <div class="cr-step-name">Queue offender status</div>
+                            <div class="cr-step-hint">Save status as New or Existing in pending database queue.</div>
                         </div>
                     </div>
                     <span class="cr-pill @(isMultiple ? "cr-pill-amber" : (isNew || isExisting) ? "cr-pill-green" : "cr-pill-gray")">
@@ -304,7 +749,7 @@
                     <div class="cr-kv-row"><span style="color:#64748b;">Retry attempt</span><strong>@Model.RetryAttempt of 3</strong></div>
                     <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Check stopped</span><span style="font-size:.74rem; color:#64748b;">Retry the check</span></div>
 
-                    <a href="@Url.Action("CheckRecords", "Enforcement", new { biometricCode = Model.TemplateId, retry = Model.RetryAttempt + 1 })" class="cr-btn-primary">
+                    <a href="@Url.Action("CheckRecords", "CheckRecords", new { biometricCode = Model.TemplateId, retry = Model.RetryAttempt + 1 })" class="cr-btn-primary">
                         Retry check
                     </a>
                 }
@@ -314,19 +759,19 @@
                         <div class="cr-outcome-badge amber">+</div>
                         <div style="font-size:.95rem; font-weight:700; color:#92400e; margin-bottom:.25rem;">New offender</div>
                         <div style="font-size:.78rem; color:#78350f;">
-                            No existing record matches this scan. Continue to register a new juvenile.
+                            No existing record matches this scan. Save as Pending to manage in Manage Profile.
                         </div>
                     </div>
 
                     <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong style="color:#b45309;">New</strong></div>
-                    <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Next step</span><strong>Register new juvenile</strong></div>
+                    <div class="cr-kv-row" style="margin-bottom:1rem;"><span style="color:#64748b;">Next step</span><strong>Pending in Manage Profile</strong></div>
 
-                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+                    using (Html.BeginForm("ConfirmCheckRecords", "CheckRecords", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
                         <button type="submit" class="cr-btn-primary">
-                            Register new juvenile &rarr;
+                            Save new offender to queue
                         </button>
                     }
                 }
@@ -337,7 +782,7 @@
                         <div class="cr-outcome-badge green">&#10003;</div>
                         <div style="font-size:.95rem; font-weight:700; color:#15803d; margin-bottom:.25rem;">Existing offender</div>
                         <div style="font-size:.78rem; color:#166534;">
-                            Matched profile found. Confirm it is the right person.
+                            Matched profile found. Save as Pending to review or update in Manage Profile.
                         </div>
                     </div>
 
@@ -354,13 +799,13 @@
                         }
                     </div>
 
-                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+                    using (Html.BeginForm("ConfirmCheckRecords", "CheckRecords", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
                         <input type="hidden" name="SelectedJuvenileId" value="@match.JuvenileId" />
                         <button type="submit" class="cr-btn-primary">
-                            Update existing profile &rarr;
+                            Save existing offender to queue
                         </button>
                     }
                 }
@@ -370,13 +815,13 @@
                         <div class="cr-outcome-badge amber">?</div>
                         <div style="font-size:.95rem; font-weight:700; color:#92400e; margin-bottom:.25rem;">Multiple matches</div>
                         <div style="font-size:.78rem; color:#78350f;">
-                            More than one profile fits this scan. Select the correct one.
+                            More than one profile fits this scan. Select the correct one to queue.
                         </div>
                     </div>
 
                     <div class="cr-kv-row"><span style="color:#64748b;">Record status</span><strong style="color:#b45309;">Needs review</strong></div>
 
-                    using (Html.BeginForm("ConfirmCheckRecords", "Enforcement", FormMethod.Post))
+                    using (Html.BeginForm("ConfirmCheckRecords", "CheckRecords", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="TemplateId" value="@Model.TemplateId" />
@@ -393,16 +838,16 @@
                             </label>
                         }
                         <button type="submit" class="cr-btn-primary" style="margin-top:.35rem;">
-                            Select profile &rarr;
+                            Save selected profile to queue
                         </button>
                     }
 
-                    using (Html.BeginForm("NoCandidateWasCorrect", "Enforcement", FormMethod.Post))
+                    using (Html.BeginForm("NoCandidateWasCorrect", "CheckRecords", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="templateId" value="@Model.TemplateId" />
                         <button type="submit" class="cr-btn-outline">
-                            None of these (continue as new)
+                            Save as new offender to queue
                         </button>
                     }
                 }

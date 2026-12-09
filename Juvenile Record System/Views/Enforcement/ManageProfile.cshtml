@@ -2,12 +2,20 @@
 @{
     var data = Model ?? new Juvenile_Record_System.Controllers.ManageProfileViewModel
     {
-        IsDemo = true,
-        IsExistingRecord = false
+        ActiveTab = "new",
+        OpenModal = false,
+        IsExistingRecord = false,
+        IsReadOnly = false
     };
 
+    bool isExistingTab = string.Equals(data.ActiveTab, "existing", StringComparison.OrdinalIgnoreCase);
     bool isUpdate = data.IsExistingRecord;
-    ViewBag.Title = isUpdate ? "Manage Offender Profile" : "Register New Juvenile";
+    bool isReadOnly = data.IsReadOnly;
+    bool hasFacePreview = !string.IsNullOrWhiteSpace(data.FaceScanPreviewUrl);
+    bool hasFingerPreview = !string.IsNullOrWhiteSpace(data.FingerprintScanPreviewUrl);
+    var activeRows = isExistingTab ? data.ExistingOffenders : data.NewOffenders;
+
+    ViewBag.Title = "Manage Offender Profile";
     Layout = "~/Views/Shared/_MainLayout.cshtml";
 }
 
@@ -20,67 +28,6 @@
         color: #0f172a;
     }
 
-    /* Demo Mode Switcher */
-    .mp-demo-bar {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 0.75rem 1.1rem;
-        margin-bottom: 1.5rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-    }
-
-    .mp-demo-label {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #475569;
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .mp-demo-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #2563eb;
-    }
-
-    .mp-demo-actions {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-    }
-
-    .mp-demo-btn {
-        padding: 0.4rem 0.85rem;
-        font-size: 0.78rem;
-        font-weight: 600;
-        border-radius: 8px;
-        text-decoration: none !important;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #334155;
-        transition: all 0.15s ease;
-    }
-
-        .mp-demo-btn:hover {
-            background: #f1f5f9;
-            color: #0f172a;
-        }
-
-        .mp-demo-btn.active {
-            background: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
-            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
-        }
-
-    /* Alerts */
     .mp-alert {
         padding: 0.9rem 1.1rem;
         border-radius: 10px;
@@ -104,79 +51,541 @@
         color: #15803d;
     }
 
-    /* Header & Breadcrumb */
-    .mp-back-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #64748b;
-        text-decoration: none !important;
-        margin-bottom: 0.85rem;
-        transition: color 0.15s ease;
+    .mp-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
     }
 
-        .mp-back-link:hover {
-            color: #0f172a;
+    @@media (max-width: 820px) {
+        .mp-header-row {
+            flex-direction: column;
+            align-items: flex-start;
         }
+    }
 
     .mp-title {
-        font-size: 1.65rem;
+        font-size: 1.6rem;
         font-weight: 700;
         letter-spacing: -0.02em;
-        color: #0f172a;
         margin: 0;
     }
 
     .mp-subtitle {
-        font-size: 0.92rem;
+        font-size: 0.9rem;
         color: #64748b;
-        margin: 0.3rem 0 1.75rem;
+        margin: 0.25rem 0 0;
     }
 
-    /* Main Grid */
-    .mp-grid {
-        display: grid;
-        grid-template-columns: 1fr 340px;
-        gap: 1.5rem;
-        align-items: start;
+    /* Workflow Stepper - Top Right */
+    .mp-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding-top: 0.2rem;
     }
 
-    @@media (max-width: 960px) {
-        .mp-grid {
-            grid-template-columns: 1fr;
+    .mp-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: #94a3b8;
+        font-weight: 500;
+        text-decoration: none !important;
+    }
+
+        .mp-step.done {
+            color: #64748b;
         }
+
+        .mp-step.active {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+    .mp-step-circle {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #94a3b8;
+        flex-shrink: 0;
     }
 
-    /* Cards */
+    .mp-step.done .mp-step-circle {
+        border-color: #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+    }
+
+    .mp-step.active .mp-step-circle {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #ffffff;
+    }
+
+    .mp-step-line {
+        width: 24px;
+        height: 1px;
+        background: #e2e8f0;
+        flex-shrink: 0;
+    }
+
+    .mp-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .mp-switch-group {
+        display: inline-flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .mp-switch-btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        text-decoration: none !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+        .mp-switch-btn:hover {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .mp-switch-btn.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+
+    /* Live Search & Date Range Filter Bar */
+    .mp-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        margin-bottom: 1.15rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .mp-search-wrap {
+        position: relative;
+        flex: 1 1 260px;
+        min-width: 220px;
+        max-width: 380px;
+    }
+
+    .mp-search-icon {
+        position: absolute;
+        left: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 0.85rem;
+        pointer-events: none;
+    }
+
+    .mp-search-input {
+        width: 100%;
+        padding: 0.52rem 0.85rem 0.52rem 2.1rem;
+        font-size: 0.84rem;
+        color: #0f172a;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .mp-search-input:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+    .mp-date-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.65rem;
+    }
+
+    .mp-date-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .mp-date-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #64748b;
+    }
+
+    .mp-date-input {
+        padding: 0.48rem 0.7rem;
+        font-size: 0.82rem;
+        color: #0f172a;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .mp-date-input:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+    .mp-btn-clear {
+        padding: 0.5rem 0.85rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        cursor: pointer;
+        height: 35px;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+        .mp-btn-clear:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+    .mp-btn-primary {
+        padding: 0.58rem 1.15rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #2563eb;
+        border: 1px solid #2563eb;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        text-decoration: none !important;
+        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22);
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+        .mp-btn-primary:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #ffffff;
+        }
+
+    .mp-btn-danger {
+        padding: 0.58rem 1.1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #dc2626;
+        border: 1px solid #dc2626;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        box-shadow: 0 1px 2px rgba(220, 38, 38, 0.22);
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+        .mp-btn-danger:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+
     .mp-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 1.65rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
-        margin-bottom: 1.5rem;
+        padding: 1.35rem 1.5rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
 
-    .mp-card-title {
-        font-size: 1.08rem;
+    .mp-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .mp-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+    }
+
+        .mp-table th {
+            text-align: left;
+            padding: 0.72rem 0.85rem;
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .mp-table td {
+            padding: 0.85rem 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            color: #0f172a;
+            vertical-align: middle;
+        }
+
+            .mp-table th:last-child,
+            .mp-table td:last-child {
+                text-align: right;
+                white-space: nowrap;
+            }
+
+        .mp-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+
+    .mp-col-nowrap {
+        white-space: nowrap;
+    }
+
+    .mp-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        display: inline-block;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .mp-badge-new {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    .mp-badge-existing {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .mp-action-group {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.4rem;
+        flex-wrap: nowrap;
+    }
+
+    .mp-action-link {
+        padding: 0.38rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        text-decoration: none !important;
+        display: inline-block;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+        .mp-action-link:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+    .mp-action-delete {
+        padding: 0.38rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #b91c1c;
+        display: inline-block;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+        .mp-action-delete:hover {
+            background: #fee2e2;
+            border-color: #f87171;
+        }
+
+    .mp-empty {
+        padding: 2.25rem 1rem;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.88rem;
+    }
+
+    /* Modal Dialog */
+    .mp-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.46);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 1.25rem 1rem 2rem;
+        z-index: 1050;
+        overflow-y: auto;
+    }
+
+        .mp-modal-backdrop.open {
+            display: flex;
+        }
+
+    .mp-modal {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 1080px;
+        padding: 1.35rem 1.65rem 1.5rem;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+        margin: auto;
+    }
+
+    .mp-modal-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #64748b;
+        cursor: pointer;
+        margin-bottom: 0.45rem;
+    }
+
+        .mp-modal-back:hover {
+            color: #0f172a;
+        }
+
+    .mp-modal-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .mp-modal-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .mp-modal-sub {
+        font-size: 0.86rem;
+        color: #64748b;
+        margin: 0.2rem 0 0;
+    }
+
+    .mp-modal-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 390px;
+        gap: 1.2rem;
+        align-items: stretch;
+    }
+
+    @@media (max-width: 960px) {
+        .mp-modal-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .mp-left-col {
+        display: flex;
+        flex-direction: column;
+    }
+
+        .mp-left-col .mp-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 0;
+        }
+
+    .mp-panel {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.25rem 1.35rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1rem;
+    }
+
+        .mp-panel:last-child {
+            margin-bottom: 0;
+        }
+
+    .mp-panel-title {
+        font-size: 1rem;
         font-weight: 700;
         color: #0f172a;
-        margin: 0 0 0.25rem;
+        margin: 0 0 0.18rem;
     }
 
-    .mp-card-desc {
-        font-size: 0.84rem;
+    .mp-panel-desc {
+        font-size: 0.79rem;
         color: #64748b;
-        margin: 0 0 1.4rem;
+        margin: 0 0 1rem;
+        line-height: 1.4;
     }
 
-    /* Form Controls */
     .mp-row-split {
         display: grid;
-        grid-template-columns: 1fr 230px;
-        gap: 1.15rem;
+        grid-template-columns: minmax(0, 1fr) 195px;
+        gap: 1rem;
     }
 
     @@media (max-width: 640px) {
@@ -186,20 +595,22 @@
     }
 
     .mp-field-group {
-        margin-bottom: 1.25rem;
+        margin-bottom: 1rem;
     }
 
     .mp-label-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 0.4rem;
+        gap: 0.5rem;
+        margin-bottom: 0.35rem;
     }
 
     .mp-label {
-        font-size: 0.85rem;
+        font-size: 0.83rem;
         font-weight: 600;
         color: #1e293b;
+        white-space: nowrap;
     }
 
     .mp-asterisk {
@@ -207,23 +618,29 @@
         margin-left: 2px;
     }
 
-    .mp-req-hint {
-        font-size: 0.74rem;
+    .mp-req-tag {
+        font-size: 0.72rem;
         font-weight: 500;
         color: #64748b;
+        white-space: nowrap;
     }
 
     .mp-input {
         width: 100%;
-        padding: 0.65rem 0.85rem;
-        font-size: 0.88rem;
+        padding: 0.56rem 0.82rem;
+        font-size: 0.86rem;
         color: #0f172a;
         background: #ffffff;
         border: 1px solid #cbd5e1;
         border-radius: 9px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
         box-sizing: border-box;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+
+        .mp-input[readonly] {
+            background: #f8fafc;
+            color: #334155;
+        }
 
         .mp-input::placeholder {
             color: #94a3b8;
@@ -235,66 +652,90 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
 
-    .mp-helper-text {
-        font-size: 0.76rem;
+    .mp-helper {
+        font-size: 0.73rem;
         color: #64748b;
-        margin-top: 0.35rem;
+        margin-top: 0.28rem;
     }
 
-    .mp-privacy-bar {
+    .mp-privacy-note {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        font-size: 0.79rem;
+        gap: 0.45rem;
+        font-size: 0.75rem;
         color: #64748b;
-        padding-top: 0.65rem;
-        margin-top: 0.5rem;
+        margin-top: 0.25rem;
     }
 
-    /* Biometric Upload Area */
-    .mp-bio-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.35rem;
+    .mp-panel-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid #f1f5f9;
     }
 
-    @@media (max-width: 620px) {
-        .mp-bio-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .mp-badge {
-        font-size: 0.72rem;
+    .mp-btn-cancel {
+        padding: 0.56rem 1.05rem;
+        font-size: 0.84rem;
         font-weight: 600;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .mp-badge-req {
-        background: #eff6ff;
-        color: #2563eb;
+        .mp-btn-cancel:hover {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+    .mp-selected-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding-bottom: 0.7rem;
+        border-bottom: 1px solid #f1f5f9;
+        margin-bottom: 0.7rem;
     }
 
-    .mp-badge-ok {
-        background: #dcfce7;
-        color: #15803d;
+    .mp-avatar-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 0.95rem;
+    }
+
+    .mp-bio-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem;
     }
 
     .mp-dropzone {
-        border: 1.5px dashed #cbd5e1;
+        border: 1px dashed #cbd5e1;
         background: #f8fafc;
-        border-radius: 12px;
-        height: 210px;
+        border-radius: 11px;
+        height: 152px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         text-align: center;
-        padding: 1.25rem;
+        padding: 0.6rem;
         cursor: pointer;
-        transition: all 0.18s ease;
-        margin-bottom: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
         .mp-dropzone:hover {
@@ -302,463 +743,692 @@
             background: #eff6ff;
         }
 
-    .mp-drop-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #475569;
-        margin-bottom: 0.75rem;
+    .mp-modal.mp-readonly-mode .mp-dropzone {
+        cursor: default;
+        pointer-events: none;
     }
 
-    .mp-drop-title {
-        display: block;
-        font-size: 0.83rem;
-        font-weight: 600;
-        color: #334155;
-    }
+        .mp-modal.mp-readonly-mode .mp-dropzone:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
 
-    .mp-drop-sub {
-        display: block;
-        font-size: 0.74rem;
-        color: #64748b;
-        margin-top: 0.25rem;
+    .mp-modal.mp-readonly-mode .mp-input {
+        cursor: default;
+        pointer-events: none;
     }
 
     .mp-preview-img {
-        max-height: 120px;
-        max-width: 120px;
-        border-radius: 10px;
+        max-height: 92px;
+        max-width: 102px;
+        border-radius: 8px;
         object-fit: cover;
         border: 1px solid #cbd5e1;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.4rem;
     }
 
-    /* Footer Buttons */
-    .mp-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-        padding-top: 1.35rem;
-        margin-top: 1.5rem;
-        border-top: 1px solid #e2e8f0;
-    }
-
-    .mp-footer-note {
-        font-size: 0.82rem;
-        color: #64748b;
-    }
-
-    .mp-btn-group {
-        display: flex;
-        gap: 0.65rem;
-    }
-
-    .mp-btn-cancel {
-        padding: 0.58rem 1.1rem;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #334155;
+    .mp-modal-footer-note {
+        margin-top: 1.1rem;
         background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 9px;
-        text-decoration: none !important;
-        display: inline-flex;
-        align-items: center;
-        transition: all 0.15s ease;
-    }
-
-        .mp-btn-cancel:hover {
-            background: #f8fafc;
-            border-color: #94a3b8;
-            color: #0f172a;
-        }
-
-    .mp-btn-submit {
-        padding: 0.58rem 1.25rem;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #ffffff;
-        background: #2563eb;
-        border: 1px solid #2563eb;
-        border-radius: 9px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
-        transition: all 0.15s ease;
-    }
-
-        .mp-btn-submit:hover {
-            background: #1d4ed8;
-            border-color: #1d4ed8;
-        }
-
-    /* Right Sidebar Cards */
-    .mp-status-box {
-        background: #f8fafc;
         border: 1px solid #e2e8f0;
-        border-radius: 11px;
-        padding: 1rem;
+        border-radius: 12px;
+        padding: 0.85rem 1.15rem;
         display: flex;
-        gap: 0.8rem;
-        align-items: flex-start;
-        margin-top: 0.85rem;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
-        .mp-status-box.is-existing {
-            background: #eff6ff;
-            border-color: #bfdbfe;
+    .mp-footer-note-heading {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .mp-footer-note-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 1.4rem;
+        font-size: 0.77rem;
+        color: #64748b;
+        margin: 0;
+        padding: 0 0 0 1.1rem;
+        list-style: disc;
+    }
+
+    /* Custom Delete Confirmation Modal */
+    .mp-confirm-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        z-index: 1100;
+    }
+
+        .mp-confirm-backdrop.open {
+            display: flex;
         }
 
-    .mp-status-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
+    .mp-confirm-card {
         background: #ffffff;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 440px;
+        padding: 1.5rem;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+
+    .mp-confirm-head {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .mp-confirm-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #dc2626;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #334155;
+        font-size: 1.1rem;
+        font-weight: 700;
         flex-shrink: 0;
     }
 
-    .mp-status-title {
-        font-size: 0.86rem;
+    .mp-confirm-title {
+        font-size: 1.08rem;
         font-weight: 700;
         color: #0f172a;
-        margin-bottom: 0.2rem;
-    }
-
-    .mp-status-desc {
-        font-size: 0.79rem;
-        color: #475569;
         margin: 0;
-        line-height: 1.48;
     }
 
-    .mp-checklist {
-        margin: 0.75rem 0 0;
-        padding-left: 1.15rem;
-        font-size: 0.81rem;
-        color: #475569;
-        line-height: 1.55;
+    .mp-confirm-sub {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin: 0.15rem 0 0;
     }
 
-        .mp-checklist li {
-            margin-bottom: 0.5rem;
-        }
+    .mp-confirm-body {
+        font-size: 0.86rem;
+        color: #334155;
+        line-height: 1.5;
+        margin: 0 0 1.25rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.8rem 0.95rem;
+    }
 
-    .mp-disclaimer {
-        font-size: 0.74rem;
-        color: #94a3b8;
-        margin: 0.9rem 0 0;
-        line-height: 1.45;
-        padding-top: 0.75rem;
-        border-top: 1px solid #f1f5f9;
+    .mp-confirm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.65rem;
     }
 </style>
 
 <div class="mp-wrapper">
-    @if (data.IsDemo)
-    {
-        <div class="mp-demo-bar">
-            <span class="mp-demo-label">
-                <span class="mp-demo-dot"></span>
-                Demo Mode (In-Memory Store — No DB Writes)
-            </span>
-            <div class="mp-demo-actions">
-                <a href="@Url.Action("Index", "ManageProfile", new { mode = "create" })"
-                   class="mp-demo-btn @(!isUpdate ? "active" : "")">
-                    Create New Offender Record
-                </a>
-                <a href="@Url.Action("Index", "ManageProfile", new { mode = "update", biometricCode = "BIO-2026-001" })"
-                   class="mp-demo-btn @(isUpdate ? "active" : "")">
-                    Update Existing Profile (Jamie Example)
-                </a>
-            </div>
-        </div>
-    }
-
     @if (ViewBag.ErrorMessage != null)
     {
         <div class="mp-alert mp-alert-error">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
             <span>@ViewBag.ErrorMessage</span>
         </div>
     }
 
-    @if (ViewBag.SuccessMessage != null)
+    @if (ViewBag.SuccessMessage != null || TempData["SuccessMessage"] != null)
     {
         <div class="mp-alert mp-alert-success">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <span>@ViewBag.SuccessMessage</span>
+            <span>@(ViewBag.SuccessMessage ?? TempData["SuccessMessage"])</span>
         </div>
     }
 
-    <a href="@Url.Action("Index", "AuthOffender")" class="mp-back-link">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        Back to authenticate offender
-    </a>
+    <div class="mp-header-row">
+        <div>
+            <h1 class="mp-title">Manage Offender Profile</h1>
+            <p class="mp-subtitle">
+                @(isExistingTab
+                    ? "All existing juvenile profiles in the database. View, edit, or delete records as needed."
+                    : "Pending new offenders from Check Records. Register new juvenile profiles into the database.")
+            </p>
+        </div>
 
-    <h1 class="mp-title">@(isUpdate ? "Manage offender profile" : "Register new juvenile")</h1>
-    <p class="mp-subtitle">
-        @(isUpdate
-            ? "Update the selected juvenile's existing record. Confirm their details carefully and respectfully."
-            : "Create a record for the selected juvenile. Enter their details carefully and respectfully.")
-    </p>
+        <nav class="mp-stepper" aria-label="Workflow steps">
+            <a href="@Url.Action("Index", "AuthOffender")" class="mp-step done">
+                <span class="mp-step-circle">&#10003;</span>
+                <span>Authenticate</span>
+            </a>
+            <span class="mp-step-line"></span>
+            <a href="@Url.Action("Index", "CheckRecords")" class="mp-step done">
+                <span class="mp-step-circle">2</span>
+                <span>Check records</span>
+            </a>
+            <span class="mp-step-line"></span>
+            <span class="mp-step active">
+                <span class="mp-step-circle">3</span>
+                <span>Manage profile</span>
+            </span>
+        </nav>
+    </div>
 
-    @using (Html.BeginForm("Index", "ManageProfile", FormMethod.Post, new { enctype = "multipart/form-data" }))
-    {
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="IsDemo" value="@data.IsDemo.ToString().ToLower()" />
-        <input type="hidden" name="IsExistingRecord" value="@data.IsExistingRecord.ToString().ToLower()" />
-        <input type="hidden" name="OffenderId" value="@data.OffenderId" />
-        <input type="hidden" name="BiometricCode" value="@data.BiometricCode" />
-        <input type="hidden" name="HasFaceScan" id="HasFaceScanInput" value="@data.HasFaceScan.ToString().ToLower()" />
-        <input type="hidden" name="HasFingerprintScan" id="HasFingerprintScanInput" value="@data.HasFingerprintScan.ToString().ToLower()" />
+    <div class="mp-toolbar">
+        <div class="mp-switch-group">
+            <a href="@Url.Action("Index", "ManageProfile", new { tab = "new" })"
+               class="mp-switch-btn @(!isExistingTab ? "active" : "")">
+                New Offender
+            </a>
+            <a href="@Url.Action("Index", "ManageProfile", new { tab = "existing" })"
+               class="mp-switch-btn @(isExistingTab ? "active" : "")">
+                Existing Offender
+            </a>
+        </div>
+    </div>
 
-        <div class="mp-grid">
-            <!-- Left Column -->
+    <div class="mp-card">
+        @if (isExistingTab)
+        {
+            <div class="mp-filter-bar">
+                <div class="mp-search-wrap">
+                    <span class="mp-search-icon">&#128269;</span>
+                    <input type="text"
+                           id="mpLiveSearch"
+                           class="mp-search-input"
+                           placeholder="Search ID, biometric code, name, or address..."
+                           oninput="filterExistingRows()" />
+                </div>
+
+                <div class="mp-date-filters">
+                    <div class="mp-date-field">
+                        <label for="mpDateFrom" class="mp-date-label">From</label>
+                        <input type="date"
+                               id="mpDateFrom"
+                               class="mp-date-input"
+                               onchange="filterExistingRows()" />
+                    </div>
+                    <div class="mp-date-field">
+                        <label for="mpDateTo" class="mp-date-label">To</label>
+                        <input type="date"
+                               id="mpDateTo"
+                               class="mp-date-input"
+                               onchange="filterExistingRows()" />
+                    </div>
+                    <button type="button"
+                            class="mp-btn-clear"
+                            onclick="resetExistingFilters()">
+                        Reset
+                    </button>
+                </div>
+            </div>
+        }
+
+        <div class="mp-table-wrap">
+            <table class="mp-table" id="mpRecordsTable">
+                <thead>
+                    <tr>
+                        <th>@(isExistingTab ? "ID" : "Queue #")</th>
+                        <th>Biometric Code</th>
+                        <th>Full Name</th>
+                        <th>Birth Date</th>
+                        <th>@(isExistingTab ? "Record / Address" : "Record")</th>
+                        <th>Status</th>
+                        <th>@(isExistingTab ? "Last Updated" : "Queued")</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="mpRecordsBody">
+                    @if (activeRows != null && activeRows.Count > 0)
+                    {
+                        foreach (var row in activeRows)
+                        {
+                            DateTime parsedUpdated;
+                            string isoUpdatedDate = DateTime.TryParse(row.QueuedAtText, out parsedUpdated)
+                                ? parsedUpdated.ToString("yyyy-MM-dd")
+                                : "";
+                            string formattedId = row.JuvenileId.HasValue
+                                ? "J-" + row.JuvenileId.Value.ToString("D5")
+                                : "#" + row.QueueId;
+                            string searchHaystack = (formattedId + " " + row.BiometricCode + " " + row.FullName + " " + row.BirthDateText + " " + row.Address + " " + row.RecordStatus + " " + row.QueuedAtText).ToLowerInvariant();
+
+                            <tr class="mp-data-row"
+                                data-search="@searchHaystack"
+                                data-updated-date="@isoUpdatedDate">
+                                <td class="mp-col-nowrap">
+                                    <span>@formattedId</span>
+                                </td>
+                                <td class="mp-col-nowrap"><strong>@row.BiometricCode</strong></td>
+                                <td>@row.FullName</td>
+                                <td class="mp-col-nowrap">@row.BirthDateText</td>
+                                <td>
+                                    <span style="font-size:0.82rem; color:@(isExistingTab ? "#334155" : "#64748b");">@row.Address</span>
+                                </td>
+                                <td class="mp-col-nowrap">
+                                    <span class="mp-badge @(isExistingTab ? "mp-badge-existing" : "mp-badge-new")">@row.RecordStatus</span>
+                                </td>
+                                <td class="mp-col-nowrap" style="color:#64748b; font-size:0.8rem;">@row.QueuedAtText</td>
+                                <td>
+                                    @if (isExistingTab && row.JuvenileId.HasValue)
+                                    {
+                                        <div class="mp-action-group">
+                                            <a href="@Url.Action("Index", "ManageProfile", new { tab = "existing", juvenileId = row.JuvenileId.Value, biometricCode = row.BiometricCode, mode = "view", openModal = true, readOnly = true })"
+                                               class="mp-action-link">
+                                                Show
+                                            </a>
+                                            <a href="@Url.Action("Index", "ManageProfile", new { tab = "existing", juvenileId = row.JuvenileId.Value, biometricCode = row.BiometricCode, mode = "update", openModal = true, readOnly = false })"
+                                               class="mp-action-link">
+                                                Edit
+                                            </a>
+                                            <button type="button"
+                                                    class="mp-action-delete"
+                                                    data-id="@row.JuvenileId.Value"
+                                                    data-code="@formattedId"
+                                                    data-name="@row.FullName"
+                                                    onclick="openDeleteModal(this)">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("Index", "ManageProfile", new { tab = data.ActiveTab, queueId = row.QueueId, openModal = true })"
+                                           class="mp-action-link">
+                                            Create Profile
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        <tr id="mpNoMatchRow" style="display:none;">
+                            <td colspan="8" class="mp-empty">
+                                No matching records found for the current search or date range.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="mp-empty">
+                                @(isExistingTab
+                                    ? "No existing juvenile profiles found in the database."
+                                    : "No pending new offenders in queue.")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Delete Confirmation Modal -->
+<div id="mpDeleteModalBackdrop" class="mp-confirm-backdrop" onclick="backdropCloseDelete(event)">
+    <div class="mp-confirm-card" onclick="event.stopPropagation()">
+        <div class="mp-confirm-head">
+            <div class="mp-confirm-icon">&#9888;</div>
             <div>
-                <!-- Juvenile Details Card -->
-                <div class="mp-card">
-                    <h2 class="mp-card-title">Juvenile details</h2>
-                    <p class="mp-card-desc">All four fields are required. Fields marked <span class="mp-asterisk">*</span> must be completed.</p>
+                <h3 class="mp-confirm-title">Delete juvenile profile</h3>
+                <p class="mp-confirm-sub">This action cannot be undone.</p>
+            </div>
+        </div>
 
-                    <div class="mp-row-split">
+        <div class="mp-confirm-body">
+            Are you sure you want to delete juvenile profile
+            <strong id="mpDeleteTargetLabel"></strong>? All stored profile details for this record will be removed.
+        </div>
+
+        @using (Html.BeginForm("DeleteJuvenile", "ManageProfile", FormMethod.Post, new { id = "mpDeleteForm", style = "margin:0;" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="juvenileId" id="mpDeleteJuvenileId" value="" />
+            <div class="mp-confirm-footer">
+                <button type="button" class="mp-btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+                <button type="submit" class="mp-btn-danger">Delete profile</button>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Form -->
+<div id="mpModalBackdrop" class="mp-modal-backdrop @(data.OpenModal ? "open" : "")" onclick="backdropClose(event)">
+    <div id="mpModalBox" class="mp-modal @(isReadOnly ? "mp-readonly-mode" : "")" onclick="event.stopPropagation()">
+        <button type="button" class="mp-modal-back" onclick="closeProfileModal()">
+            &larr; Back to juveniles
+        </button>
+
+        <div class="mp-modal-top">
+            <div>
+                <h2 id="mpModalTitle" class="mp-modal-title">
+                    @(isReadOnly ? "View juvenile profile" : (isUpdate ? "Manage offender profile" : "Register new juvenile"))
+                </h2>
+                <p id="mpModalSub" class="mp-modal-sub">
+                    @(isReadOnly
+                        ? "Viewing existing juvenile profile details from the database."
+                        : (isUpdate
+                            ? "Update the selected juvenile's existing record. Confirm their details carefully and respectfully."
+                            : "Create a record for the selected juvenile. Enter their details carefully and respectfully."))
+                </p>
+            </div>
+        </div>
+
+        @using (Html.BeginForm("Index", "ManageProfile", FormMethod.Post, new { enctype = "multipart/form-data" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ActiveTab" id="ActiveTabInput" value="@data.ActiveTab" />
+            <input type="hidden" name="QueueId" id="QueueIdInput" value="@data.QueueId" />
+            <input type="hidden" name="IsExistingRecord" id="IsExistingRecordInput" value="@data.IsExistingRecord.ToString().ToLower()" />
+            <input type="hidden" name="IsReadOnly" id="IsReadOnlyInput" value="@data.IsReadOnly.ToString().ToLower()" />
+            <input type="hidden" name="OffenderId" id="OffenderIdInput" value="@data.OffenderId" />
+            <input type="hidden" name="BiometricCode" id="BiometricCodeInput" value="@data.BiometricCode" />
+            <input type="hidden" name="HasFaceScan" id="HasFaceScanInput" value="@data.HasFaceScan.ToString().ToLower()" />
+            <input type="hidden" name="HasFingerprintScan" id="HasFingerprintScanInput" value="@data.HasFingerprintScan.ToString().ToLower()" />
+            <input type="hidden" name="FaceScanPreviewUrl" value="@data.FaceScanPreviewUrl" />
+            <input type="hidden" name="FingerprintScanPreviewUrl" value="@data.FingerprintScanPreviewUrl" />
+
+            <div class="mp-modal-grid">
+                <!-- Left Column: Juvenile details -->
+                <div class="mp-left-col">
+                    <div class="mp-panel">
+                        <h3 class="mp-panel-title">Juvenile details</h3>
+                        <p class="mp-panel-desc">All four fields are required. Fields marked <span class="mp-asterisk">*</span> must be completed.</p>
+
+                        <div class="mp-row-split">
+                            <div class="mp-field-group">
+                                <div class="mp-label-row">
+                                    <label class="mp-label" for="FullName">Name <span class="mp-asterisk">*</span></label>
+                                    <span class="mp-req-tag">Required</span>
+                                </div>
+                                <input type="text" id="FullName" name="FullName" value="@data.FullName" placeholder="Enter full name" class="mp-input" @(isReadOnly ? "readonly tabindex=\"-1\"" : null) />
+                                <div class="mp-helper">Use the juvenile's full legal name.</div>
+                            </div>
+
+                            <div class="mp-field-group">
+                                <div class="mp-label-row">
+                                    <label class="mp-label" for="Birthday">Birthday <span class="mp-asterisk">*</span></label>
+                                    <span class="mp-req-tag">Required</span>
+                                </div>
+                                <input type="date" id="Birthday" name="Birthday" value="@data.Birthday" class="mp-input" @(isReadOnly ? "readonly tabindex=\"-1\"" : null) />
+                                <div class="mp-helper">Month / day / year</div>
+                            </div>
+                        </div>
+
                         <div class="mp-field-group">
                             <div class="mp-label-row">
-                                <label class="mp-label" for="FullName">Name <span class="mp-asterisk">*</span></label>
-                                <span class="mp-req-hint">Required</span>
+                                <label class="mp-label" for="ResidentialAddress">Address <span class="mp-asterisk">*</span></label>
+                                <span class="mp-req-tag">Required</span>
                             </div>
-                            <input type="text"
-                                   id="FullName"
-                                   name="FullName"
-                                   value="@data.FullName"
-                                   placeholder="Enter full name"
-                                   class="mp-input" />
-                            <div class="mp-helper-text">Use the juvenile's full legal name.</div>
+                            <input type="text" id="ResidentialAddress" name="ResidentialAddress" value="@data.ResidentialAddress" placeholder="Enter residential address" class="mp-input" @(isReadOnly ? "readonly tabindex=\"-1\"" : null) />
+                            <div class="mp-helper">Include street, city, state and ZIP code.</div>
                         </div>
 
                         <div class="mp-field-group">
                             <div class="mp-label-row">
-                                <label class="mp-label" for="Birthday">Birthday <span class="mp-asterisk">*</span></label>
-                                <span class="mp-req-hint">Required</span>
+                                <label class="mp-label" for="GuardianName">Parents name <span class="mp-asterisk">*</span></label>
+                                <span class="mp-req-tag">Required</span>
                             </div>
-                            <input type="date"
-                                   id="Birthday"
-                                   name="Birthday"
-                                   value="@data.Birthday"
-                                   class="mp-input" />
-                            <div class="mp-helper-text">Month / day / year</div>
+                            <input type="text" id="GuardianName" name="GuardianName" value="@data.GuardianName" placeholder="Enter parent or guardian's full name" class="mp-input" @(isReadOnly ? "readonly tabindex=\"-1\"" : null) />
+                            <div class="mp-helper">Enter the name of the parent or legal guardian.</div>
                         </div>
-                    </div>
 
-                    <div class="mp-field-group">
-                        <div class="mp-label-row">
-                            <label class="mp-label" for="ResidentialAddress">Address <span class="mp-asterisk">*</span></label>
-                            <span class="mp-req-hint">Required</span>
+                        <div class="mp-privacy-note">
+                            <span>&#128274;</span>
+                            <span>Personal information is visible only to authorized staff.</span>
                         </div>
-                        <input type="text"
-                               id="ResidentialAddress"
-                               name="ResidentialAddress"
-                               value="@data.ResidentialAddress"
-                               placeholder="Enter residential address"
-                               class="mp-input" />
-                        <div class="mp-helper-text">Include street, city, state and ZIP code.</div>
-                    </div>
 
-                    <div class="mp-field-group" style="margin-bottom: 0.65rem;">
-                        <div class="mp-label-row">
-                            <label class="mp-label" for="GuardianName">Parents name <span class="mp-asterisk">*</span></label>
-                            <span class="mp-req-hint">Required</span>
+                        <div class="mp-panel-footer">
+                            <span id="mpFooterNote" style="font-size:0.78rem; color:#64748b;">
+                                @(isReadOnly ? "Read-only view mode." : (isUpdate ? "Review the details before updating." : "Review the details before saving."))
+                            </span>
+                            <div style="display:flex; gap:0.6rem;">
+                                <button type="button" class="mp-btn-cancel" onclick="closeProfileModal()">
+                                    @(isReadOnly ? "Close" : "Cancel")
+                                </button>
+                                @if (!isReadOnly)
+                                {
+                                    <button type="submit" id="mpSubmitBtn" class="mp-btn-primary">
+                                        &#10003; @(isUpdate ? "Update juvenile details" : "Save new juvenile")
+                                    </button>
+                                }
+                            </div>
                         </div>
-                        <input type="text"
-                               id="GuardianName"
-                               name="GuardianName"
-                               value="@data.GuardianName"
-                               placeholder="Enter parent or guardian's full name"
-                               class="mp-input" />
-                        <div class="mp-helper-text">Enter the name of the parent or legal guardian.</div>
-                    </div>
-
-                    <div class="mp-privacy-bar">
-                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                        <span>Personal information is visible only to authorized staff.</span>
                     </div>
                 </div>
 
-                <!-- Biometric Scan Evidence Card -->
-                <div class="mp-card">
-                    <h2 class="mp-card-title">Biometric scan evidence</h2>
-                    <p class="mp-card-desc">Upload spaces for the required face scan and fingerprint scan photos captured earlier in the flow.</p>
-
-                    <div class="mp-bio-grid">
-                        <!-- Face Scan Upload -->
-                        <div>
-                            <div class="mp-label-row">
-                                <span class="mp-label">@(isUpdate ? "Face scan" : "Required face scan") <span class="mp-asterisk">*</span></span>
-                                <span id="faceBadge" class="mp-badge @(data.HasFaceScan ? "mp-badge-ok" : "mp-badge-req")">
-                                    @(data.HasFaceScan ? "Attached" : "Required")
-                                </span>
+                <!-- Right Column: Selected juvenile + Biometric scan evidence -->
+                <div>
+                    <div class="mp-panel">
+                        <div class="mp-selected-head">
+                            <div class="mp-avatar-circle">&#128100;</div>
+                            <div>
+                                <div style="font-size:0.95rem; font-weight:700; color:#0f172a;">Selected juvenile</div>
+                                <div style="margin-top:3px;">
+                                    <span id="mpRoleBadge" class="mp-badge @(isUpdate ? "mp-badge-existing" : "mp-badge-new")">
+                                        @(isUpdate ? "Existing offender" : "New offender")
+                                    </span>
+                                </div>
+                                <div id="mpRecordSub" style="font-size:0.75rem; color:#64748b; margin-top:4px;">
+                                    @(isUpdate ? "Existing profile on file" : "No existing record")
+                                </div>
                             </div>
-                            <label for="FaceScanFile" class="mp-dropzone">
-                                <img id="facePreviewImg" class="mp-preview-img" style="display:none;" alt="Face Scan Preview" />
-                                <span id="faceIconWrap" class="mp-drop-icon">
-                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="12" cy="7" r="4"></circle>
-                                    </svg>
-                                </span>
-                                <span id="faceTitleText" class="mp-drop-title">
-                                    @(data.HasFaceScan ? "Face scan photo on file" : "2×2 face photo placeholder")
-                                </span>
-                                <span id="faceSubText" class="mp-drop-sub">Click to upload or replace image</span>
-                            </label>
-                            <input type="file"
-                                   id="FaceScanFile"
-                                   name="FaceScanFile"
-                                   accept="image/*"
-                                   style="display:none;"
-                                   onchange="previewBiometricImage(this, 'facePreviewImg', 'faceIconWrap', 'faceTitleText', 'faceBadge', 'HasFaceScanInput')" />
-                            <div class="mp-helper-text">Use a clear, centered face photo captured earlier in the flow.</div>
                         </div>
-
-                        <!-- Fingerprint Scan Upload -->
-                        <div>
-                            <div class="mp-label-row">
-                                <span class="mp-label">@(isUpdate ? "Biometric fingerprint scan" : "Required Biometric scan") <span class="mp-asterisk">*</span></span>
-                                <span id="fingerBadge" class="mp-badge @(data.HasFingerprintScan ? "mp-badge-ok" : "mp-badge-req")">
-                                    @(data.HasFingerprintScan ? "Attached" : "Required")
-                                </span>
-                            </div>
-                            <label for="FingerprintScanFile" class="mp-dropzone">
-                                <img id="fingerPreviewImg" class="mp-preview-img" style="display:none;" alt="Fingerprint Scan Preview" />
-                                <span id="fingerIconWrap" class="mp-drop-icon">
-                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                                    </svg>
-                                </span>
-                                <span id="fingerTitleText" class="mp-drop-title">
-                                    @(data.HasFingerprintScan ? "Fingerprint scan on file" : "Fingerprint photo placeholder")
-                                </span>
-                                <span id="fingerSubText" class="mp-drop-sub">Click to upload or replace image</span>
-                            </label>
-                            <input type="file"
-                                   id="FingerprintScanFile"
-                                   name="FingerprintScanFile"
-                                   accept="image/*"
-                                   style="display:none;"
-                                   onchange="previewBiometricImage(this, 'fingerPreviewImg', 'fingerIconWrap', 'fingerTitleText', 'fingerBadge', 'HasFingerprintScanInput')" />
-                            <div class="mp-helper-text">Use the fingerprint scan captured earlier in the flow.</div>
-                        </div>
+                        <p id="mpSelectedDesc" style="font-size:0.78rem; color:#64748b; margin:0; line-height:1.45;">
+                            @(isUpdate
+                                ? "This juvenile already has a record in the system. Saving will update their profile."
+                                : "This juvenile is new to the system. Saving will create their registration record.")
+                        </p>
                     </div>
 
-                    <div class="mp-footer">
-                        <span class="mp-footer-note">
-                            @(isUpdate ? "Review the details before updating." : "Review the details before saving.")
-                        </span>
-                        <div class="mp-btn-group">
-                            <a href="@Url.Action("Index", "AuthOffender")" class="mp-btn-cancel">Cancel</a>
-                            <button type="submit" class="mp-btn-submit">
-                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                @(isUpdate ? "Update juvenile details" : "Save new juvenile")
-                            </button>
+                    <div class="mp-panel">
+                        <h3 class="mp-panel-title">Biometric scan evidence</h3>
+                        <p class="mp-panel-desc">Upload spaces for the required face scan and fingerprint scan photos captured earlier in the flow.</p>
+
+                        <div class="mp-bio-pair">
+                            <div>
+                                <div class="mp-label-row">
+                                    <span class="mp-label" style="font-size:0.78rem;">Face scan <span class="mp-asterisk">*</span></span>
+                                    <span class="mp-req-tag">Required</span>
+                                </div>
+                                <label id="faceDropzoneLabel"
+                                       for="@(isReadOnly ? "" : "FaceScanFile")"
+                                       class="mp-dropzone"
+                                       tabindex="@(isReadOnly ? "-1" : "0")"
+                                       onclick="@(isReadOnly ? "event.preventDefault(); return false;" : null)">
+                                    <img id="facePreviewImg"
+                                         class="mp-preview-img"
+                                         src="@(hasFacePreview ? data.FaceScanPreviewUrl : "")"
+                                         style="@(hasFacePreview ? "display:block;" : "display:none;")"
+                                         alt="Captured face scan" />
+                                    <span id="faceTitleText" style="font-size:0.76rem; color:#64748b; line-height:1.35;">
+                                        @(hasFacePreview ? "Captured face scan" : (data.HasFaceScan ? "Face scan on file" : "2&#215;2 face photo space"))
+                                    </span>
+                                </label>
+                                <input type="file" id="FaceScanFile" name="FaceScanFile" accept="image/*" style="display:none;" @(isReadOnly ? "disabled" : null)
+                                       onchange="previewBiometricImage(this, 'facePreviewImg', 'faceTitleText', 'HasFaceScanInput')" />
+                            </div>
+
+                            <div>
+                                <div class="mp-label-row">
+                                    <span class="mp-label" style="font-size:0.78rem;">Biometric scan <span class="mp-asterisk">*</span></span>
+                                    <span class="mp-req-tag">Required</span>
+                                </div>
+                                <label id="fingerDropzoneLabel"
+                                       for="@(isReadOnly ? "" : "FingerprintScanFile")"
+                                       class="mp-dropzone"
+                                       tabindex="@(isReadOnly ? "-1" : "0")"
+                                       onclick="@(isReadOnly ? "event.preventDefault(); return false;" : null)">
+                                    <img id="fingerPreviewImg"
+                                         class="mp-preview-img"
+                                         src="@(hasFingerPreview ? data.FingerprintScanPreviewUrl : "")"
+                                         style="@(hasFingerPreview ? "display:block;" : "display:none;")"
+                                         alt="Captured fingerprint scan" />
+                                    <span id="fingerTitleText" style="font-size:0.76rem; color:#64748b; line-height:1.35;">
+                                        @(hasFingerPreview ? "Captured fingerprint scan" : (data.HasFingerprintScan ? "Fingerprint scan on file" : "2&#215;2 fingerprint photo space"))
+                                    </span>
+                                </label>
+                                <input type="file" id="FingerprintScanFile" name="FingerprintScanFile" accept="image/*" style="display:none;" @(isReadOnly ? "disabled" : null)
+                                       onchange="previewBiometricImage(this, 'fingerPreviewImg', 'fingerTitleText', 'HasFingerprintScanInput')" />
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Column -->
-            <div>
-                <!-- Selected Juvenile Card -->
-                <div class="mp-card">
-                    <div class="mp-label-row" style="margin-bottom: 0;">
-                        <h3 class="mp-card-title" style="font-size: 1rem;">Selected juvenile</h3>
-                        <span class="mp-req-hint">@(isUpdate ? "Existing offender" : "New offender")</span>
-                    </div>
-
-                    <div class="mp-status-box @(isUpdate ? "is-existing" : "")">
-                        <div class="mp-status-icon">
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
-                        </div>
-                        <div>
-                            <div class="mp-status-title">
-                                @(isUpdate ? "Existing profile on file" : "No existing record")
-                            </div>
-                            <p class="mp-status-desc">
-                                @(isUpdate
-                                    ? "This juvenile already has a record (" + data.BiometricCode + "). Updating will save changes to their existing profile."
-                                    : "This juvenile is new to the system. Saving will create their registration record.")
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Checklist Card -->
-                <div class="mp-card">
-                    <h3 class="mp-card-title" style="font-size: 1rem;">
-                        @(isUpdate ? "Before you update" : "Before you save")
-                    </h3>
-                    <ul class="mp-checklist">
+            if (!isReadOnly)
+            {
+                <div class="mp-modal-footer-note">
+                    <span class="mp-footer-note-heading">
+                        &#9432; @(isUpdate ? "Before you update" : "Before you save")
+                    </span>
+                    <ul class="mp-footer-note-items">
                         <li>Confirm the spelling of names, date of birth and current address with the juvenile or their guardian.</li>
                         <li>@(isUpdate ? "Only update information needed for the juvenile's profile." : "Only record information needed for registration.")</li>
                     </ul>
-                    @if (isUpdate)
-                    {
-                        <p class="mp-disclaimer">
-                            Fictional sample profile. All names, dates and addresses shown are demonstration details.
-                        </p>
-                    }
                 </div>
-            </div>
-        </div>
-    }
-<div class="admin-card">
-    <h1 class="h3 mb-2">Manage Profile</h1>
-    @if (String.Equals(ViewBag.ProfileMode as string, "new", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="alert alert-info mt-3" role="status">Check Offender Records confirmed a new offender. Continue by registering a new profile.</div>
-    }
-    else if (String.Equals(ViewBag.ProfileMode as string, "edit", StringComparison.OrdinalIgnoreCase) && ViewBag.JuvenileId != null)
-    {
-        <div class="alert alert-info mt-3" role="status">Check Offender Records confirmed an existing offender (record J-@Convert.ToInt32(ViewBag.JuvenileId).ToString("D5")). Continue by reviewing or updating this profile.</div>
-    }
-    <p class="text-subtle mb-0">This module is ready for managing juvenile profiles.</p>
+            }
+        }
+    </div>
 </div>
 
 <script>
-    function previewBiometricImage(input, imgId, iconId, titleId, badgeId, hiddenFlagId) {
+    function openDeleteModal(btn) {
+        var id = btn.getAttribute("data-id");
+        var code = btn.getAttribute("data-code");
+        var name = btn.getAttribute("data-name");
+
+        document.getElementById("mpDeleteJuvenileId").value = id;
+        document.getElementById("mpDeleteTargetLabel").textContent = code + " (" + name + ")";
+        document.getElementById("mpDeleteModalBackdrop").classList.add("open");
+    }
+
+    function closeDeleteModal() {
+        document.getElementById("mpDeleteModalBackdrop").classList.remove("open");
+        document.getElementById("mpDeleteJuvenileId").value = "";
+    }
+
+    function backdropCloseDelete(e) {
+        if (e.target && e.target.id === "mpDeleteModalBackdrop") {
+            closeDeleteModal();
+        }
+    }
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            closeDeleteModal();
+            closeProfileModal();
+        }
+    });
+
+    function filterExistingRows() {
+        var searchInput = document.getElementById("mpLiveSearch");
+        var fromInput = document.getElementById("mpDateFrom");
+        var toInput = document.getElementById("mpDateTo");
+        var noMatchRow = document.getElementById("mpNoMatchRow");
+
+        var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+        var fromDate = fromInput ? fromInput.value : "";
+        var toDate = toInput ? toInput.value : "";
+
+        var rows = document.querySelectorAll("#mpRecordsBody .mp-data-row");
+        var visibleCount = 0;
+
+        rows.forEach(function (row) {
+            var haystack = (row.getAttribute("data-search") || "").toLowerCase();
+            var updatedDate = row.getAttribute("data-updated-date") || "";
+
+            var matchesSearch = !query || haystack.indexOf(query) !== -1;
+            var matchesFrom = !fromDate || (updatedDate && updatedDate >= fromDate);
+            var matchesTo = !toDate || (updatedDate && updatedDate <= toDate);
+
+            if (matchesSearch && matchesFrom && matchesTo) {
+                row.style.display = "";
+                visibleCount++;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        if (noMatchRow) {
+            noMatchRow.style.display = visibleCount === 0 && rows.length > 0 ? "" : "none";
+        }
+    }
+
+    function resetExistingFilters() {
+        var searchInput = document.getElementById("mpLiveSearch");
+        var fromInput = document.getElementById("mpDateFrom");
+        var toInput = document.getElementById("mpDateTo");
+        if (searchInput) searchInput.value = "";
+        if (fromInput) fromInput.value = "";
+        if (toInput) toInput.value = "";
+        filterExistingRows();
+    }
+
+    function openProfileModal(mode) {
+        if (mode === "create") {
+            document.getElementById("mpModalBox").classList.remove("mp-readonly-mode");
+            document.getElementById("QueueIdInput").value = "";
+            document.getElementById("IsExistingRecordInput").value = "false";
+            document.getElementById("IsReadOnlyInput").value = "false";
+            document.getElementById("OffenderIdInput").value = "0";
+            document.getElementById("BiometricCodeInput").value = "";
+
+            ["FullName", "Birthday", "ResidentialAddress", "GuardianName"].forEach(function (id) {
+                var el = document.getElementById(id);
+                el.value = "";
+                el.removeAttribute("readonly");
+                el.removeAttribute("tabindex");
+            });
+
+            var faceLabel = document.getElementById("faceDropzoneLabel");
+            faceLabel.setAttribute("for", "FaceScanFile");
+            faceLabel.setAttribute("tabindex", "0");
+            faceLabel.onclick = null;
+            document.getElementById("FaceScanFile").removeAttribute("disabled");
+
+            var fingerLabel = document.getElementById("fingerDropzoneLabel");
+            fingerLabel.setAttribute("for", "FingerprintScanFile");
+            fingerLabel.setAttribute("tabindex", "0");
+            fingerLabel.onclick = null;
+            document.getElementById("FingerprintScanFile").removeAttribute("disabled");
+
+            document.getElementById("mpModalTitle").textContent = "Register new juvenile";
+            document.getElementById("mpModalSub").textContent = "Create a record for the selected juvenile. Enter their details carefully and respectfully.";
+            document.getElementById("mpFooterNote").textContent = "Review the details before saving.";
+            var submitBtn = document.getElementById("mpSubmitBtn");
+            if (submitBtn) {
+                submitBtn.style.display = "";
+                submitBtn.innerHTML = "&#10003; Save new juvenile";
+            }
+            document.getElementById("mpRoleBadge").textContent = "New offender";
+            document.getElementById("mpRoleBadge").className = "mp-badge mp-badge-new";
+            document.getElementById("mpRecordSub").textContent = "No existing record";
+            document.getElementById("mpSelectedDesc").textContent = "This juvenile is new to the system. Saving will create their registration record.";
+        }
+        document.getElementById("mpModalBackdrop").classList.add("open");
+    }
+
+    function closeProfileModal() {
+        document.getElementById("mpModalBackdrop").classList.remove("open");
+    }
+
+    function backdropClose(e) {
+        if (e.target && e.target.id === "mpModalBackdrop") {
+            closeProfileModal();
+        }
+    }
+
+    function previewBiometricImage(input, imgId, titleId, hiddenFlagId) {
         if (input.files && input.files[0]) {
             var file = input.files[0];
             var reader = new FileReader();
@@ -766,11 +1436,7 @@
                 var img = document.getElementById(imgId);
                 img.src = e.target.result;
                 img.style.display = "block";
-                document.getElementById(iconId).style.display = "none";
                 document.getElementById(titleId).textContent = file.name;
-                var badge = document.getElementById(badgeId);
-                badge.textContent = "Selected";
-                badge.className = "mp-badge mp-badge-ok";
                 document.getElementById(hiddenFlagId).value = "true";
             };
             reader.readAsDataURL(file);

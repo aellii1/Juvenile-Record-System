@@ -23,53 +23,6 @@
         color: #0f172a;
     }
 
-    .demo-toolbar {
-        background: #f8fafc;
-        border: 1px dashed #94a3b8;
-        border-radius: 10px;
-        padding: 0.75rem 1rem;
-        margin-bottom: 1.25rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-    }
-
-    .demo-toolbar-label {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #475569;
-    }
-
-    .demo-btn-group {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-    }
-
-    .demo-pill {
-        padding: 0.35rem 0.75rem;
-        font-size: 0.78rem;
-        font-weight: 600;
-        border-radius: 8px;
-        text-decoration: none !important;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #334155;
-        transition: all 0.15s ease;
-    }
-
-        .demo-pill:hover {
-            background: #f1f5f9;
-        }
-
-        .demo-pill.active {
-            background: #eff6ff;
-            color: #2563eb;
-            border-color: #bfdbfe;
-        }
-
     .auth-page-header {
         display: flex;
         flex-wrap: wrap;
@@ -491,32 +444,6 @@
 
 <div class="auth-page-wrap">
 
-    @if (data.IsDemo)
-    {
-        <div class="demo-toolbar">
-            <span class="demo-toolbar-label">
-                Demo Mode (In-Memory Template Lookup — No DB Writes):
-            </span>
-            <div class="demo-btn-group">
-                <a href="@Url.Action("Index", "AuthOffender")" class="demo-pill">
-                    Switch to Live Database
-                </a>
-                <a href="@Url.Action("Index", "AuthOffender", new { demo = "match" })"
-                   class="demo-pill @(data.DemoScenario == "match" ? "active" : "")">
-                    Simulate Valid Match
-                </a>
-                <a href="@Url.Action("Index", "AuthOffender", new { demo = "fail" })"
-                   class="demo-pill @(data.DemoScenario == "fail" ? "active" : "")">
-                    Simulate Match Failed
-                </a>
-                <a href="@Url.Action("Index", "AuthOffender", new { demo = "missing" })"
-                   class="demo-pill @(data.DemoScenario == "missing" ? "active" : "")">
-                    Simulate Missing Scans
-                </a>
-            </div>
-        </div>
-    }
-
     @if (TempData["SuccessMessage"] != null)
     {
         <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; padding:0.85rem 1rem; border-radius:10px; font-size:0.85rem; font-weight:600; margin-bottom:1rem;">
@@ -563,7 +490,7 @@
                     </span>
                 </div>
 
-                @if (!data.IsDemo && data.AvailableCaptures != null && data.AvailableCaptures.Count > 0)
+                @if (data.AvailableCaptures != null && data.AvailableCaptures.Count > 0)
                 {
                     using (Html.BeginForm("Index", "AuthOffender", FormMethod.Get, new { @class = "capture-selector-bar" }))
                     {
@@ -599,17 +526,19 @@
                         <div class="privacy-scan-box">
                             @if (data.FaceCaptured && !string.IsNullOrWhiteSpace(data.FaceScanPath))
                             {
-                                <img src="@data.FaceScanPath" alt="Captured face photo" />
+                                <img src="@data.FaceScanPath" alt="Captured face scan" />
+                            }
+                            else if (data.FaceCaptured)
+                            {
+                                <div class="privacy-icon-box">&#128100;</div>
+                                <div class="privacy-title">Face scan captured</div>
+                                <div class="privacy-sub">Biometric face data on file</div>
                             }
                             else
                             {
                                 <div class="privacy-icon-box">&#128100;</div>
-                                <div class="privacy-title">
-                                    @(data.FaceCaptured ? "Preview hidden for privacy" : "No face scan received")
-                                </div>
-                                <div class="privacy-sub">
-                                    @(data.FaceCaptured ? "Face scan received" : "Capture face scan first")
-                                </div>
+                                <div class="privacy-title">No face scan received</div>
+                                <div class="privacy-sub">Capture face scan first</div>
                             }
                         </div>
                     </div>
@@ -625,17 +554,19 @@
                         <div class="privacy-scan-box">
                             @if (data.FingerprintCaptured && !string.IsNullOrWhiteSpace(data.FingerprintScanPath))
                             {
-                                <img src="@data.FingerprintScanPath" alt="Captured fingerprint preview" />
+                                <img src="@data.FingerprintScanPath" alt="Captured fingerprint scan" />
+                            }
+                            else if (data.FingerprintCaptured)
+                            {
+                                <div class="privacy-icon-box">&#128274;</div>
+                                <div class="privacy-title">Fingerprint scan captured</div>
+                                <div class="privacy-sub">Biometric fingerprint data on file</div>
                             }
                             else
                             {
                                 <div class="privacy-icon-box">&#128274;</div>
-                                <div class="privacy-title">
-                                    @(data.FingerprintCaptured ? "Preview hidden for privacy" : "No fingerprint scan received")
-                                </div>
-                                <div class="privacy-sub">
-                                    @(data.FingerprintCaptured ? "Fingerprint template received" : "Capture fingerprint scan first")
-                                </div>
+                                <div class="privacy-title">No fingerprint scan received</div>
+                                <div class="privacy-sub">Capture fingerprint scan first</div>
                             }
                         </div>
                     </div>
@@ -644,8 +575,7 @@
                 @using (Html.BeginForm("Index", "AuthOffender", FormMethod.Post))
                 {
                     @Html.AntiForgeryToken()
-                    @Html.HiddenFor(m => m.IsDemo)
-                    @Html.HiddenFor(m => m.DemoScenario)
+                    <input type="hidden" name="IsDemo" value="false" />
                     @Html.HiddenFor(m => m.FaceCaptured)
                     @Html.HiddenFor(m => m.FingerprintCaptured)
                     @Html.HiddenFor(m => m.IncomingBiometricCode)
@@ -659,7 +589,7 @@
                                 : "Scans are available for this lookup. No identity has been verified yet.")
                         </span>
                         <div style="display: flex; gap: 0.6rem;">
-                            <a href="@(isAuthenticated ? "#" : Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo }))"
+                            <a href="@(isAuthenticated ? "#" : Url.Action("Recapture", "AuthOffender"))"
                                class="btn-secondary-outline @(isAuthenticated ? "btn-disabled" : "")"
                                aria-disabled="@(isAuthenticated ? "true" : "false")"
                                tabindex="@(isAuthenticated ? "-1" : null)">
@@ -793,14 +723,10 @@
                     @(isAuthenticated ? "Verified biometrics ready for record check" : "Available after biometric verification")
                 </p>
 
-                <a href="@(isAuthenticated
-                        ? (data.IsDemo
-                            ? Url.Action("Index", "ManageProfile", new { biometricCode = data.MatchedBiometricCode })
-                            : Url.Action("CheckRecords", "Enforcement"))
-                        : "#")"
+                <a href="@(isAuthenticated ? Url.Action("CheckRecords", "Enforcement") : "#")"
                    class="btn-primary-auth @(isAuthenticated ? "" : "btn-disabled")"
                    style="width: 100%; justify-content: center; margin-bottom: 0.75rem;">
-                    @(data.IsDemo ? "Open offender profile" : "Check offender records") &rarr;
+                    Check offender records &rarr;
                 </a>
 
                 <p style="font-size: 0.78rem; color: #64748b; margin: 0; line-height: 1.45;">
@@ -815,11 +741,11 @@
                     <p class="failure-desc">
                         Identity could not be verified. Recapture the face and fingerprint scans, then try again.
                     </p>
-                    <a href="@Url.Action("Recapture", "AuthOffender", new { isDemo = data.IsDemo })" class="btn-secondary-outline" style="width:100%; justify-content:center;">
+                    <a href="@Url.Action("Recapture", "AuthOffender")" class="btn-secondary-outline" style="width:100%; justify-content:center;">
                         &#8635; Recapture biometrics
                     </a>
                 </div>
             }
         </div>
     </div>
-</div>
+</div>  

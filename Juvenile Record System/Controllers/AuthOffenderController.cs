@@ -12,63 +12,19 @@ namespace Juvenile_Record_System.Controllers
     {
         private const string ViewPath = "~/Views/Enforcement/AuthOffender.cshtml";
 
-        private static readonly List<BiometricTemplateRecord> DemoTemplates = new List<BiometricTemplateRecord>
-        {
-            new BiometricTemplateRecord
-            {
-                OffenderId = 101,
-                BiometricCode = "BIO-2026-001",
-                FullName = "Jamie Example",
-                Birthday = new DateTime(2010, 4, 16),
-                ResidentialAddress = "123 Example Lane, Sampleville, ZZ 00000",
-                GuardianName = "Taylor Example",
-                FaceVectorHash = "FACE-VEC-98A1",
-                FingerprintTemplateId = "FP-AS608-001",
-                MatchConfidence = 98.4
-            }
-        };
-
         // GET: /AuthOffender
         [HttpGet]
-        public ActionResult Index(string demo = null, string biometricCode = null, string facePath = null, string fingerPath = null)
+        public ActionResult Index(string biometricCode = null, string facePath = null, string fingerPath = null)
         {
-            bool useDemo = !string.IsNullOrWhiteSpace(demo) && string.IsNullOrWhiteSpace(biometricCode);
-
             var model = new AuthenticateOffenderViewModel
             {
-                IsDemo = useDemo,
-                DemoScenario = useDemo ? demo.Trim().ToLowerInvariant() : null,
+                IsDemo = false,
+                DemoScenario = null,
                 FaceScanPath = facePath,
                 FingerprintScanPath = fingerPath,
                 Status = "Ready"
             };
 
-            if (useDemo)
-            {
-                if (model.DemoScenario == "missing")
-                {
-                    model.FaceCaptured = false;
-                    model.FingerprintCaptured = false;
-                    model.Status = "Incomplete";
-                }
-                else if (model.DemoScenario == "fail")
-                {
-                    model.FaceCaptured = true;
-                    model.FingerprintCaptured = true;
-                    model.IncomingBiometricCode = "UNKNOWN-SCAN-999";
-                }
-                else
-                {
-                    model.DemoScenario = "match";
-                    model.FaceCaptured = true;
-                    model.FingerprintCaptured = true;
-                    model.IncomingBiometricCode = "BIO-2026-001";
-                }
-
-                return View(ViewPath, model);
-            }
-
-            // Real database mode: load pending captures from dbo.biometric_captures
             PopulateFromDatabase(model, biometricCode);
             return View(ViewPath, model);
         }
@@ -78,12 +34,11 @@ namespace Juvenile_Record_System.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Index(AuthenticateOffenderViewModel model)
         {
-            if (model.IsDemo)
-            {
-                return ProcessDemoAuthentication(model);
-            }
+            model = model ?? new AuthenticateOffenderViewModel();
+            model.IsDemo = false;
+            model.DemoScenario = null;
 
-            LoadPendingCapturesList(model);
+            LoadCapturesList(model);
 
             if (string.IsNullOrWhiteSpace(model.IncomingBiometricCode))
             {
@@ -91,7 +46,7 @@ namespace Juvenile_Record_System.Controllers
                 model.Step1Status = "Failed";
                 model.Step2Status = "Pending";
                 model.Step3Status = "Pending";
-                ViewBag.ErrorMessage = "No biometric capture selected. Capture biometrics in Module 1 first.";
+                ViewBag.ErrorMessage = "No biometric capture selected. Capture biometrics in Scan Biometrics first.";
                 return View(ViewPath, model);
             }
 
@@ -121,20 +76,11 @@ namespace Juvenile_Record_System.Controllers
                         model.Step2Status = "Pending";
                         model.Step3Status = "Failed";
                         ViewBag.ErrorMessage = "Biometric capture " + model.IncomingBiometricCode + " was not found in the database.";
+                        LoadCapturesList(model, bioDb);
                         return View(ViewPath, model);
                     }
 
-                    model.IncomingBiometricCode = capture.CaptureCode;
-                    model.CapturedFullName = capture.FullName;
-                    model.CapturedBirthday = capture.BirthDate.ToString("yyyy-MM-dd");
-                    model.CapturedGender = capture.Gender;
-                    model.CapturedFingerName = capture.FingerName;
-                    model.FaceCaptured = capture.FacePhoto != null && capture.FacePhoto.Length > 0;
-                    model.FingerprintCaptured = capture.FingerprintTemplate != null && capture.FingerprintTemplate.Length > 0;
-                    model.FaceScanPath = model.FaceCaptured ? Url.Action("Photo", "ScanBiometrics", new { id = capture.CaptureId }) : null;
-                    model.FingerprintScanPath = (capture.FingerprintImage != null && capture.FingerprintImage.Length > 0)
-                        ? Url.Action("Fingerprint", "ScanBiometrics", new { id = capture.CaptureId })
-                        : null;
+                    BindCaptureToModel(model, capture);
 
                     // Step 1: Verify captured face & fingerprint templates exist
                     if (!model.FaceCaptured || !model.FingerprintCaptured)
@@ -144,50 +90,31 @@ namespace Juvenile_Record_System.Controllers
                         model.Step2Status = "Pending";
                         model.Step3Status = "Pending";
                         ViewBag.ErrorMessage = "Both face photo and fingerprint template are required before authentication.";
+                        LoadCapturesList(model, bioDb);
                         return View(ViewPath, model);
                     }
                     model.Step1Status = "Completed";
 
-                    // Step 2: Query dbo.juveniles & prior captures for an existing offender match
-                    Juvenile matchedJuvenile = null;
+                    // Step 2: Match only against active records currently in dbo.Juveniles
+                    Juvenile matchedJuvenile = juvDb.Juveniles.FirstOrDefault(j =>
+                        j.RecordStatus == "Active" &&
+                        (j.BiometricTemplateId == capture.CaptureCode ||
+                         (capture.JuvenileId.HasValue && j.JuvenileId == capture.JuvenileId.Value)));
 
-                    if (capture.JuvenileId.HasValue)
+                    if (matchedJuvenile == null && !string.IsNullOrWhiteSpace(capture.FullName))
                     {
-                        matchedJuvenile = juvDb.Juveniles.FirstOrDefault(j => j.JuvenileId == capture.JuvenileId.Value);
-                    }
-
-                    if (matchedJuvenile == null)
-                    {
-                        matchedJuvenile = juvDb.Juveniles.FirstOrDefault(j =>
-                            j.BiometricTemplateId == capture.CaptureCode);
-                    }
-
-                    if (matchedJuvenile == null)
-                    {
-                        var priorCapture = bioDb.BiometricCaptures
-                            .Where(c => c.CaptureId != capture.CaptureId && c.JuvenileId != null)
-                            .ToList()
-                            .FirstOrDefault(c => c.FingerprintTemplate != null &&
-                                                 c.FingerprintTemplate.SequenceEqual(capture.FingerprintTemplate));
-
-                        if (priorCapture != null && priorCapture.JuvenileId.HasValue)
-                        {
-                            matchedJuvenile = juvDb.Juveniles.FirstOrDefault(j => j.JuvenileId == priorCapture.JuvenileId.Value);
-                        }
-                    }
-
-                    if (matchedJuvenile == null)
-                    {
-                        string normalizedName = (capture.FullName ?? "").Trim();
+                        string normalizedName = capture.FullName.Trim().ToLower();
                         DateTime dob = capture.BirthDate.Date;
                         matchedJuvenile = juvDb.Juveniles.FirstOrDefault(j =>
-                            j.FullName.Equals(normalizedName, StringComparison.OrdinalIgnoreCase) &&
+                            j.RecordStatus == "Active" &&
+                            j.FullName != null &&
+                            j.FullName.Trim().ToLower() == normalizedName &&
                             j.BirthDate == dob);
                     }
 
                     model.Step2Status = "Completed";
 
-                    // Step 3: Finalize authentication result & set Session handoff for Module 3 (CheckRecords)
+                    // Step 3: Finalize authentication result & mark capture as handed off to CheckRecords
                     string templateIdForSession;
 
                     if (matchedJuvenile != null)
@@ -211,8 +138,8 @@ namespace Juvenile_Record_System.Controllers
                     }
                     else
                     {
-                        // Valid checkpoint capture with no prior juvenile profile -> ready for CheckRecords ("New")
                         templateIdForSession = capture.CaptureCode;
+                        capture.JuvenileId = null;
                         capture.Status = "Verified";
 
                         model.IsExistingOffenderMatch = false;
@@ -234,7 +161,9 @@ namespace Juvenile_Record_System.Controllers
 
                     model.Status = "Authenticated";
                     model.Step3Status = "Completed";
-                    LoadPendingCapturesList(model, bioDb, capture);
+
+                    // Refresh dropdown with remaining Pending/Captured items only
+                    LoadCapturesList(model, bioDb);
                 }
             }
             catch (Exception ex)
@@ -242,7 +171,8 @@ namespace Juvenile_Record_System.Controllers
                 System.Diagnostics.Debug.WriteLine("Authenticate offender error: " + ex);
                 model.Status = "Failed";
                 model.Step3Status = "Failed";
-                var rootEx = ex.GetBaseException(); ViewBag.ErrorMessage = "Database error while authenticating biometrics: " + rootEx.Message;
+                var rootEx = ex.GetBaseException();
+                ViewBag.ErrorMessage = "Database error while authenticating biometrics: " + rootEx.Message;
             }
 
             return View(ViewPath, model);
@@ -250,16 +180,11 @@ namespace Juvenile_Record_System.Controllers
 
         // GET: /AuthOffender/Recapture
         [HttpGet]
-        public ActionResult Recapture(bool isDemo = false)
+        public ActionResult Recapture()
         {
             Session.Remove("OffenderAuthenticated");
             Session.Remove("AuthenticatedTemplateId");
             Session.Remove("AuthenticatedCaptureId");
-
-            if (isDemo)
-            {
-                return RedirectToAction("Index", new { demo = "match" });
-            }
 
             return RedirectToAction("Index", "ScanBiometrics");
         }
@@ -274,52 +199,38 @@ namespace Juvenile_Record_System.Controllers
 
                     BiometricCapture capture = null;
                     int parsedId;
-                    bool hasActiveSession = Session["OffenderAuthenticated"] is bool authFlag && authFlag && Session["AuthenticatedCaptureId"] != null;
 
                     if (!string.IsNullOrWhiteSpace(requestedCode) && BiometricCapture.TryParseCode(requestedCode, out parsedId))
                     {
-                        capture = bioDb.BiometricCaptures.FirstOrDefault(c => c.CaptureId == parsedId);
+                        capture = bioDb.BiometricCaptures.FirstOrDefault(c =>
+                            c.CaptureId == parsedId &&
+                            (c.Status == "Pending" || c.Status == "Captured"));
                     }
-                    else if (hasActiveSession)
-                    {
-                        int sessionCapId = Convert.ToInt32(Session["AuthenticatedCaptureId"]);
-                        capture = bioDb.BiometricCaptures.FirstOrDefault(c => c.CaptureId == sessionCapId);
-                    }
-                    else
+
+                    if (capture == null)
                     {
                         capture = bioDb.BiometricCaptures
-                            .Where(c => c.Status == "Pending")
+                            .Where(c => c.Status == "Pending" || c.Status == "Captured")
                             .OrderByDescending(c => c.CaptureId)
                             .FirstOrDefault();
                     }
 
-                    LoadPendingCapturesList(model, bioDb, capture);
+                    LoadCapturesList(model, bioDb);
 
                     if (capture != null)
                     {
-                        model.IncomingBiometricCode = capture.CaptureCode;
-                        model.CapturedFullName = capture.FullName;
-                        model.CapturedBirthday = capture.BirthDate.ToString("yyyy-MM-dd");
-                        model.CapturedGender = capture.Gender;
-                        model.CapturedFingerName = capture.FingerName;
-                        model.FaceCaptured = capture.FacePhoto != null && capture.FacePhoto.Length > 0;
-                        model.FingerprintCaptured = capture.FingerprintTemplate != null && capture.FingerprintTemplate.Length > 0;
-                        model.FaceScanPath = model.FaceCaptured
-                            ? Url.Action("Photo", "ScanBiometrics", new { id = capture.CaptureId })
-                            : null;
-                        model.FingerprintScanPath = (capture.FingerprintImage != null && capture.FingerprintImage.Length > 0)
-                            ? Url.Action("Fingerprint", "ScanBiometrics", new { id = capture.CaptureId })
-                            : null;
-                        if (string.Equals(capture.Status, "Pending", StringComparison.OrdinalIgnoreCase))
-                        {
-                            Session.Remove("OffenderAuthenticated");
-                            Session.Remove("AuthenticatedTemplateId");
-                            Session.Remove("AuthenticatedCaptureId");
-                        }
+                        BindCaptureToModel(model, capture);
                         model.Status = (model.FaceCaptured && model.FingerprintCaptured) ? "Ready" : "Incomplete";
                     }
                     else
                     {
+                        model.IncomingBiometricCode = null;
+                        model.CapturedFullName = null;
+                        model.CapturedBirthday = null;
+                        model.CapturedGender = null;
+                        model.CapturedFingerName = null;
+                        model.FaceScanPath = null;
+                        model.FingerprintScanPath = null;
                         model.FaceCaptured = false;
                         model.FingerprintCaptured = false;
                         model.Status = "Incomplete";
@@ -336,14 +247,50 @@ namespace Juvenile_Record_System.Controllers
             }
         }
 
-        private void LoadPendingCapturesList(AuthenticateOffenderViewModel model, BiometricsContext existingContext = null, BiometricCapture pinnedCapture = null)
+        private void BindCaptureToModel(AuthenticateOffenderViewModel model, BiometricCapture capture)
+        {
+            model.IncomingBiometricCode = capture.CaptureCode;
+            model.CapturedFullName = capture.FullName;
+            model.CapturedBirthday = capture.BirthDate.ToString("yyyy-MM-dd");
+            model.CapturedGender = capture.Gender;
+            model.CapturedFingerName = capture.FingerName;
+
+            model.FaceCaptured = capture.FacePhoto != null && capture.FacePhoto.Length > 0;
+            model.FingerprintCaptured = capture.FingerprintTemplate != null && capture.FingerprintTemplate.Length > 0;
+
+            if (model.FaceCaptured)
+            {
+                string faceMime = string.IsNullOrWhiteSpace(capture.FacePhotoType) ? "image/png" : capture.FacePhotoType;
+                model.FaceScanPath = "data:" + faceMime + ";base64," + Convert.ToBase64String(capture.FacePhoto);
+            }
+            else
+            {
+                model.FaceScanPath = null;
+            }
+
+            byte[] fingerBytes = (capture.FingerprintImage != null && capture.FingerprintImage.Length > 0)
+                ? capture.FingerprintImage
+                : capture.FingerprintTemplate;
+
+            if (fingerBytes != null && fingerBytes.Length > 0)
+            {
+                model.FingerprintScanPath = "data:image/png;base64," + Convert.ToBase64String(fingerBytes);
+            }
+            else
+            {
+                model.FingerprintScanPath = null;
+            }
+        }
+
+        private void LoadCapturesList(AuthenticateOffenderViewModel model, BiometricsContext existingContext = null)
         {
             BiometricsContext db = existingContext ?? new BiometricsContext();
             try
             {
                 db.EnsureTable();
+
                 var rows = db.BiometricCaptures
-                    .Where(c => c.Status == "Pending")
+                    .Where(c => c.Status == "Pending" || c.Status == "Captured")
                     .OrderByDescending(c => c.CaptureId)
                     .Take(20)
                     .Select(c => new
@@ -354,24 +301,11 @@ namespace Juvenile_Record_System.Controllers
                     })
                     .ToList();
 
-                var options = new List<PendingCaptureOption>();
-
-                if (pinnedCapture != null && !rows.Any(r => r.CaptureId == pinnedCapture.CaptureId))
-                {
-                    options.Add(new PendingCaptureOption
-                    {
-                        CaptureCode = pinnedCapture.CaptureCode,
-                        DisplayLabel = $"{pinnedCapture.CaptureCode} - {pinnedCapture.FullName} ({pinnedCapture.Status})"
-                    });
-                }
-
-                options.AddRange(rows.Select(r => new PendingCaptureOption
+                model.AvailableCaptures = rows.Select(r => new PendingCaptureOption
                 {
                     CaptureCode = BiometricCapture.FormatCode(r.CaptureId),
                     DisplayLabel = $"{BiometricCapture.FormatCode(r.CaptureId)} - {r.FullName} ({r.Status})"
-                }));
-
-                model.AvailableCaptures = options;
+                }).ToList();
             }
             catch
             {
@@ -381,46 +315,6 @@ namespace Juvenile_Record_System.Controllers
             {
                 if (existingContext == null) db.Dispose();
             }
-        }
-
-        private ActionResult ProcessDemoAuthentication(AuthenticateOffenderViewModel model)
-        {
-            if (!model.FaceCaptured || !model.FingerprintCaptured)
-            {
-                model.Status = "Incomplete";
-                model.Step1Status = "Failed";
-                model.Step2Status = "Pending";
-                model.Step3Status = "Pending";
-                ViewBag.ErrorMessage = "Both face scan and fingerprint scan are required before authentication.";
-                return View(ViewPath, model);
-            }
-
-            model.Step1Status = "Completed";
-            model.Step2Status = "Completed";
-
-            var matchedRecord = !string.IsNullOrWhiteSpace(model.IncomingBiometricCode)
-                ? DemoTemplates.FirstOrDefault(t =>
-                    string.Equals(t.BiometricCode, model.IncomingBiometricCode.Trim(), StringComparison.OrdinalIgnoreCase))
-                : null;
-
-            if (matchedRecord != null)
-            {
-                model.Status = "Authenticated";
-                model.IsExistingOffenderMatch = true;
-                model.Step3Status = "Completed";
-                model.MatchedOffenderId = matchedRecord.OffenderId;
-                model.MatchedBiometricCode = matchedRecord.BiometricCode;
-                model.MatchedFullName = matchedRecord.FullName;
-                model.MatchedBirthday = matchedRecord.Birthday.ToString("MM/dd/yyyy");
-                model.MatchConfidence = matchedRecord.MatchConfidence;
-            }
-            else
-            {
-                model.Status = "Failed";
-                model.Step3Status = "Failed";
-            }
-
-            return View(ViewPath, model);
         }
 
         private void WriteAuditLog(JuvenileContext db, BiometricCapture capture, Juvenile matchedJuvenile)
@@ -472,19 +366,6 @@ namespace Juvenile_Record_System.Controllers
         public string DisplayLabel { get; set; }
     }
 
-    public class BiometricTemplateRecord
-    {
-        public int OffenderId { get; set; }
-        public string BiometricCode { get; set; }
-        public string FullName { get; set; }
-        public DateTime Birthday { get; set; }
-        public string ResidentialAddress { get; set; }
-        public string GuardianName { get; set; }
-        public string FaceVectorHash { get; set; }
-        public string FingerprintTemplateId { get; set; }
-        public double MatchConfidence { get; set; }
-    }
-
     public class AuthenticateOffenderViewModel
     {
         public bool IsDemo { get; set; }
@@ -515,8 +396,3 @@ namespace Juvenile_Record_System.Controllers
         public double MatchConfidence { get; set; }
     }
 }
-
-
-
-
-
