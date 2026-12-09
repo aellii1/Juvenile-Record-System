@@ -137,9 +137,9 @@ namespace Juvenile_Record_System.Controllers
 
                 return View(ViewPath, model);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                ViewBag.ErrorMessage = "Unable to load offender profile queue from the database.";
+                ViewBag.ErrorMessage = "Unable to load offender profile queue from the database: " + ex.GetBaseException().Message;
                 return View(ViewPath, model);
             }
         }
@@ -389,12 +389,10 @@ namespace Juvenile_Record_System.Controllers
                 db.SaveChanges();
                 PendingProfileQueueStore.MarkCompleted(null, code);
 
-                TempData["SuccessMessage"] = string.Format("Juvenile profile J-{0:D5} has been deleted.", juvenileId);
                 return RedirectToAction("Index", new { tab = "existing" });
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] = string.Format("Unable to delete this juvenile profile because it may be referenced by existing records.", juvenileId);
                 return RedirectToAction("Index", new { tab = "existing" });
             }
         }
